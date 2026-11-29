@@ -561,7 +561,7 @@
     entry.row.setAttribute('aria-expanded', String(isOpen));
     entry.chartBox.hidden = !isOpen;
     if (isOpen && !entry.chart) {
-      entry.chart = createChart(entry.chartBox, { ids: [id], height: 140 });
+      entry.chart = createChart(entry.chartBox, { ids: [id], height: 280 });
       drawChart(entry.chart);
     } else if (!isOpen && entry.chart) {
       S.charts = S.charts.filter((c) => c !== entry.chart);
@@ -774,12 +774,12 @@
         title.appendChild(el('span', '', list[0].unit || ''));
         section.appendChild(title);
         box.appendChild(section);
-        createChart(section, { ids: list.map((s) => s.id), height: 140, legend: true });
+        createChart(section, { ids: list.map((s) => s.id), height: 280, legend: true });
       }
     } else {
       const section = el('div', 'plot-section');
       box.appendChild(section);
-      createChart(section, { ids: sensors.map((s) => s.id), height: 220, legend: true, multiAxis: true });
+      createChart(section, { ids: sensors.map((s) => s.id), height: 440, legend: true, multiAxis: true });
     }
   }
 
@@ -905,17 +905,25 @@
       const g = groups.get(k);
       for (const p of se.pts) { if (p[1] < g.min) g.min = p[1]; if (p[1] > g.max) g.max = p[1]; }
     }
-    const tickCount = h > 180 ? 4 : 3;
+    // about one tick per 45 px: taller charts get a finer scale
+    const tickCount = Math.max(3, Math.min(8, Math.round((h - 30) / 45)));
     for (const g of groups.values()) {
       if (!isFinite(g.min)) { g.min = 0; g.max = 1; }
       if (g.unit === '%' && g.min >= 0 && g.max <= 100) {
         Object.assign(g, niceTicks(0, 100, tickCount), { lo: 0, hi: 100 });
         continue;
       }
-      const pad = (g.max - g.min) * 0.12 || Math.abs(g.max) * 0.05 || 1;
+      // the axis follows the data with a small margin and the ticks are placed inside it; rounding the axis
+      // out to whole tick steps used to leave up to a third of the height empty (e.g. 20 to 60 for 28 to 54)
+      const pad = (g.max - g.min) * 0.08 || Math.abs(g.max) * 0.05 || 1;
       let lo = g.min - pad;
+      const hi = g.max + pad;
       if (g.min >= 0 && lo < 0) lo = 0;
-      Object.assign(g, niceTicks(lo, g.max + pad, tickCount));
+      const nice = niceTicks(lo, hi, tickCount);
+      const eps = (hi - lo) * 1e-6;
+      const inside = nice.ticks.filter((t) => t >= lo - eps && t <= hi + eps);
+      if (inside.length >= 2) Object.assign(g, { lo, hi, ticks: inside });
+      else Object.assign(g, nice);
     }
     const groupList = Array.from(groups.values());
 
