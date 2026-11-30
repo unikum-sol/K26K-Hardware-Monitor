@@ -44,6 +44,9 @@ public sealed partial class MainForm
     private readonly object _historyExitLock = new();
     private bool _historySavedOnExit;
 
+    // the Sensor Values Time Window; null until the option is read at the start
+    private TimeSpan? _sensorTimeWindow;
+
     private static string HistoryFile => Path.ChangeExtension(Application.ExecutablePath, ".history");
 
     private bool KeepHistory => _keepHistory?.Value ?? _settings.GetValue(KeepHistoryKey, true);
@@ -130,6 +133,17 @@ public sealed partial class MainForm
                 _historyWriting = false;
             }
         });
+    }
+
+    /// <summary>
+    /// The time window is set on the active sensors when the option is read or changed. Many sensors only become active
+    /// later (after their first valid reading, e.g. mainboard temperatures and fans, memory modules, drives) and kept
+    /// the default of 24 hours, so their curves reached back much further than the others.
+    /// </summary>
+    private void ApplySensorTimeWindow(ISensor sensor)
+    {
+        if (_sensorTimeWindow.HasValue && sensor.ValuesTimeWindow != _sensorTimeWindow.Value)
+            sensor.ValuesTimeWindow = _sensorTimeWindow.Value;
     }
 
     /// <summary>On exit and when Windows ends the session, before the hardware closes (the sensors still have their values).</summary>
