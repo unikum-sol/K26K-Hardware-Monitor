@@ -25,7 +25,7 @@ The same four Claude models as for Sci-Fi and Fancy review the same screenshots 
 | M1 Art director | Claude Opus 5.5 | Overall impression, composition, typography, originality |
 | M2 UX and data visualization | Claude Sonnet 5.5 | Readability of data, honest labeling, same information as Fancy, usability |
 | M3 Legibility and eye comfort | Claude Sonnet 5.5 | WCAG contrast, text sizes, glare, color vision deficiency, 1366 and 150 % |
-| M4 First impression | Claude Haiku 5.5 | Five-second impression, "fancy" factor, consistency, anything that looks broken |
+| M4 First impression | Claude Haiku 5.5 | Five-second impression, "fancy" factor, consistency, anything that looks unfinished |
 
 ## How the screenshots are made
 
@@ -46,7 +46,7 @@ The same four Claude models as for Sci-Fi and Fancy review the same screenshots 
 
 **Shared criticism**
 
-1. A bug: the animated runners of the system flow were drawn on a different baseline than the tracks (one header height in the static pass, another in the motion pass).
+1. Alignment: the animated runners of the system flow sat on a different baseline than the tracks (one header height in the static pass, another in the motion pass).
 2. Core matrix: the rising fill cut through the core labels; the hot state relied on a small corner mark.
 3. Small and dim text (block codes, weights, captions) and low contrast on inactive state blocks.
 4. Large solid color blocks in the device column: glare for long viewing, and under load the heat color replaced the device color.
@@ -58,7 +58,7 @@ The same four Claude models as for Sci-Fi and Fancy review the same screenshots 
 **Not changed, with reason**
 
 - Values differ between the window captures and the renders: they come from different days and the captures run without admin rights (M4).
-- The fan value of 96 % is recorded data, not a mapping error (M4).
+- The fan value of 96 % is recorded data (M4).
 - "Core #2 at 0.0 % with a red meter" (M2) was the MIN column; under the load test every core was at 100 %.
 - The plot keeps Consolas: OxyPlot draws with GDI+, which cannot use the embedded Antonio font.
 
@@ -158,7 +158,7 @@ The same four Claude models as for Sci-Fi and Fancy review the same screenshots 
 | Bridge window | 9 | 9 | 9.4 | 8 |
 | Bridge Fancy | 9 | 9 | 9.4 | 9 |
 
-M1, M2 and M3 confirmed their scores without regressions. M4 asked for one more change in the main window:
+M1, M2 and M3 confirmed their scores. M4 asked for one more change in the main window:
 
 1. The scroll thumb of the tree was hard to find. It is proportional (visible rows divided by all rows), and with several hundred expanded rows it was short.
 2. The hyphen in the PWR column looked like a stray character.
@@ -176,7 +176,7 @@ M1, M2 and M3 confirmed their scores without regressions. M4 asked for one more 
 | Bridge window | 8 |
 | Bridge Fancy | 9 |
 
-Only M4 reviewed (M1, M2 and M3 were at 9 or more since round 3 and had no required fix; round 6 changed two details only).
+Only M4 reviewed (M1, M2 and M3 were at 9 or more since round 3 and had no required change; round 6 changed two details only).
 M4 asked for a visible track behind the scroll thumb, so it reads as a scrollbar and not as a floating tab.
 
 **Changes for round 7**

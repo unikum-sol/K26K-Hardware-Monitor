@@ -229,7 +229,7 @@ Both
 | Sci-Fi | **9** | **9** | **9** | 8 |
 | Fancy | **9** | **9** | **9** | **9** |
 
-M1 to M3 confirmed their 9 without regressions. **Remaining criticism**
+M1 to M3 confirmed their 9 after the changes. **Remaining criticism**
 
 1. M4: the HUD language stops at the frame; inside, the grid still reads like a dense table. A segment line at the group heads or a fine scale between groups would continue it.
 2. M1: the column caps next to VALUE, MIN and MAX look like stray pipe characters.
@@ -254,7 +254,7 @@ Fancy dashboard
 | Sci-Fi | **9** | **9** | **9** | 8 |
 | Fancy | **9** | **9** | **9** | **9** |
 
-M1 to M3 confirmed without regressions; M3 checked that the group lines do not make the grid restless. M1 warned that brighter group lines would compete with the meters. **Remaining criticism (M4)**
+M1 to M3 confirmed their scores; M3 checked that the group lines do not make the grid restless. M1 warned that brighter group lines would compete with the meters. **Remaining criticism (M4)**
 
 1. The group scale lines are very fine; the grid still reads like a table at first glance. Stronger marks every sixth segment, more weight for the column heads.
 2. The state plate under the core is small next to the stress number.
@@ -332,6 +332,6 @@ Sci-Fi main window
 
 The load capture convinced M1 to M3 that the colors carry meaning (pink meters plus `▲`, legend in the status strip). M4 keeps Sci-Fi at 8: the device heads could be a bit stronger, and idle and load "look like two separate pictures rather than one instrument with states".
 
-Found through the load capture and fixed right away (M1, M2): the header segments for CPU, GPU and RAM now follow the same steps as the grid meters (pink at 90 %, orange at 70 %; the value turns pink at 90 %), and stacked axes keep 5 % room above the highest value, so a curve at 100 % is no longer hidden by the separator.
+Changed after the load capture (M1, M2): the header segments for CPU, GPU and RAM now follow the same steps as the grid meters (pink at 90 %, orange at 70 %; the value turns pink at 90 %), and stacked axes keep 5 % room above the highest value, so a curve at 100 % is no longer hidden by the separator.
 
-**Status after round 10**: M1, M2 and M3 have given 9 in all three categories since round 4 and confirmed it in every round since. M4 gives Fancy 9 since round 5 and Sci-Fi 8 since round 5; its points have moved from concrete defects to matters of degree.
+**Status after round 10**: M1, M2 and M3 have given 9 in all three categories since round 4 and confirmed it in every round since. M4 gives Fancy 9 since round 5 and Sci-Fi 8 since round 5; its points have moved from concrete details to matters of degree.

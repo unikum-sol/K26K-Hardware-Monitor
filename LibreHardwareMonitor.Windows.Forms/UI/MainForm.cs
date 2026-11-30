@@ -50,7 +50,6 @@ public sealed partial class MainForm : Form
     private readonly UserOption _readRamSensors;
     private readonly Node _root;
     private readonly UserOption _runWebServer;
-    private readonly UserRadioGroup _sensorValuesTimeWindow;
     private readonly PersistentSettings _settings;
     private readonly UserOption _showGadget;
     private readonly StartupManager _startupManager = new();
@@ -487,70 +486,13 @@ public sealed partial class MainForm : Form
             };
         };
 
-        _sensorValuesTimeWindow = new UserRadioGroup("sensorValuesTimeWindow",
-                                                     10,
-                                                     new[]
-                                                     {
-                                                         timeWindow30sMenuItem,
-                                                         timeWindow1minMenuItem,
-                                                         timeWindow2minMenuItem,
-                                                         timeWindow5minMenuItem,
-                                                         timeWindow10minMenuItem,
-                                                         timeWindow30minMenuItem,
-                                                         timeWindow1hMenuItem,
-                                                         timeWindow2hMenuItem,
-                                                         timeWindow6hMenuItem,
-                                                         timeWindow12hMenuItem,
-                                                         timeWindow24hMenuItem
-                                                     },
-                                                     _settings);
+        // K26K: every sensor records the last 24 hours (the default of the sensors), the history keeps them over a restart.
+        // The plot and the web interface can show up to 24 hours.
+        sensorValuesTimeWindowMenuItem.Visible = false;
+        _settings.Remove("sensorValuesTimeWindow"); // the setting of the hidden menu
 
         perSessionFileRotationMenuItem.Checked = _logger.FileRotationMethod == LoggerFileRotation.PerSession;
         dailyFileRotationMenuItem.Checked = _logger.FileRotationMethod == LoggerFileRotation.Daily;
-
-        _sensorValuesTimeWindow.Changed += (sender, e) =>
-        {
-            TimeSpan timeWindow = TimeSpan.Zero;
-            switch (_sensorValuesTimeWindow.Value)
-            {
-                case 0:
-                    timeWindow = new TimeSpan(0, 0, 30);
-                    break;
-                case 1:
-                    timeWindow = new TimeSpan(0, 1, 0);
-                    break;
-                case 2:
-                    timeWindow = new TimeSpan(0, 2, 0);
-                    break;
-                case 3:
-                    timeWindow = new TimeSpan(0, 5, 0);
-                    break;
-                case 4:
-                    timeWindow = new TimeSpan(0, 10, 0);
-                    break;
-                case 5:
-                    timeWindow = new TimeSpan(0, 30, 0);
-                    break;
-                case 6:
-                    timeWindow = new TimeSpan(1, 0, 0);
-                    break;
-                case 7:
-                    timeWindow = new TimeSpan(2, 0, 0);
-                    break;
-                case 8:
-                    timeWindow = new TimeSpan(6, 0, 0);
-                    break;
-                case 9:
-                    timeWindow = new TimeSpan(12, 0, 0);
-                    break;
-                case 10:
-                    timeWindow = new TimeSpan(24, 0, 0);
-                    break;
-            }
-
-            _sensorTimeWindow = timeWindow; // K26K: also for the sensors that become active later (MainForm.History.cs)
-            _computer.Accept(new SensorVisitor(delegate(ISensor sensor) { sensor.ValuesTimeWindow = timeWindow; }));
-        };
 
         InitializeTheme();
         InitializePlotForm();
@@ -851,9 +793,6 @@ public sealed partial class MainForm : Form
     {
         HardwareNode hardwareNode = new(hardware, _settings, _unitManager);
         hardwareNode.PlotSelectionChanged += PlotSelectionChanged;
-        hardware.SensorAdded += ApplySensorTimeWindow; // K26K (MainForm.History.cs)
-        foreach (ISensor sensor in hardware.Sensors)
-            ApplySensorTimeWindow(sensor); // hardware found later (memory modules, drives) has its sensors already
         InsertSorted(node.Nodes, hardwareNode);
         foreach (IHardware subHardware in hardware.SubHardware)
             SubHardwareAdded(subHardware, hardwareNode);

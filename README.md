@@ -51,11 +51,11 @@ The desktop app itself comes with new designs: **Sci-Fi** and **Bridge**, each w
   and, for Bridge, in [docs/desktop-design-council/bridge](docs/desktop-design-council/bridge/README.md).</sub>
 
 
-- **History kept after a restart** (**Options → Keep History After Restart**, on by default): the recorded sensor values
-  (up to 24 hours, see **Sensor Values Time Window**) survive closing the program and restarting Windows. They are
-  saved on exit, at Windows shutdown and every 10 minutes into `K26KHardwareMonitor.history` next to the program; the
-  last hour as recorded, older values as 30 second averages (a full day is a few MB). Switched off, the recording
-  starts empty after each start and the file is deleted. The plot, the web interface and its charts show the restored
+- **24 hours of history for every sensor**, kept after a restart (**Options → Keep History After Restart**, on by
+  default): every sensor records the last 24 hours, and they survive closing the program and restarting Windows.
+  They are saved on exit, at Windows shutdown and every 10 minutes into `K26KHardwareMonitor.history` next to the
+  program, exactly as recorded (nothing is averaged). Switched off, the recording starts empty after each start and
+  the file is deleted. The plot, the web interface and its charts show the restored
   history; the short Fancy and Sci-Fi charts start fresh.
 
 - **Mobile web interface** at `http://<PC-IP>:<port>/` (default port 8085)
@@ -63,7 +63,11 @@ The desktop app itself comes with new designs: **Sci-Fi** and **Bridge**, each w
   - Quick-jump bar (CPU, GPU, storage, network …) for systems with many devices
   - **History card** with exactly the curves selected for the plot in the desktop app
   - Tap a sensor to open **its own chart**; tap or drag inside a chart to read the values at that moment
-  - Chart time span from 1 min to 24 h, or the same as the desktop plot
+  - Charts 280 px high (the history chart without "Stacked Axes" 440 px), with a y axis that follows the data
+  - Chart time span from 1 min to 24 h, or the same as the desktop plot. The charts show the values as recorded,
+    nothing is averaged, one value per pixel: spans with more values than the charts have pixels are greyed out.
+    The limit follows the display, so it differs in portrait and landscape and on a monitor (with 1 s updates a
+    sensor records one value every 4 s: a phone shows about 30 to 45 minutes, a 1920 px wide window about 1 hour)
   - Search/filter, expand/collapse, can be added to the home screen as an app
   - English and German interface, switchable in the view menu; English by default, the choice is remembered in the browser
   - Light and dark mode derived from the desktop theme, WCAG-oriented contrast, line styles in addition to colors
@@ -90,7 +94,7 @@ The desktop app itself comes with new designs: **Sci-Fi** and **Bridge**, each w
   - Update interval
 - **New JSON API** (read-only):
   - `GET /api/state`: sensor tree, current values and mirrored settings
-  - `GET /api/history?ids=<id1>,<id2>&span=<seconds>&points=<count>`: value history, reduced to `points` points
+  - `GET /api/history?ids=<id1>,<id2>&span=<seconds>`: value history of the span as recorded (at most 25000 values per sensor)
 - The previous web page is still available as `classic.html`; `data.json`, `/Sensor` and `/metrics` work as before.
 
 ## Usage

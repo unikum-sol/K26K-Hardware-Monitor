@@ -114,6 +114,7 @@
       menuButton: 'View and search', jumpNav: 'Jump to hardware', panel: 'View',
       language: 'Language', search: 'Search', searchPlaceholder: 'Sensor or hardware',
       timeSpan: 'Chart time span', spanDesktop: 'Desktop', spanDesktopTitle: 'Use the time span of the desktop plot',
+      spanTooLong: 'Too long for this display: it shows up to {0} (one value per pixel)',
       expandAll: 'Expand all', collapseAll: 'Collapse all', resetLocal: 'Same as desktop',
       classic: 'Classic view', source: 'Source code (AGPL-3.0)',
       history: 'History', sensor: 'sensor', sensors: 'sensors', inDesktopPlot: 'In the desktop plot',
@@ -135,6 +136,7 @@
       menuButton: 'Ansicht und Suche', jumpNav: 'Zu Hardware springen', panel: 'Ansicht',
       language: 'Sprache', search: 'Suche', searchPlaceholder: 'Sensor oder Hardware',
       timeSpan: 'Zeitraum der Kurven', spanDesktop: 'Desktop', spanDesktopTitle: 'Zeitraum aus dem Desktop-Plot übernehmen',
+      spanTooLong: 'Zu lang für diese Anzeige: sie zeigt bis zu {0} (ein Wert pro Pixel)',
       expandAll: 'Alle aufklappen', collapseAll: 'Alle zuklappen', resetLocal: 'Wie am Desktop',
       classic: 'Klassische Ansicht', source: 'Quellcode (AGPL-3.0)',
       history: 'Verlauf', sensor: 'Sensor', sensors: 'Sensoren', inDesktopPlot: 'Im Desktop-Verlauf',
@@ -254,11 +256,45 @@
     };
   }
 
-  function effectiveSpan() {
-    if (S.span) return S.span;
+  // the time span picked in the chips (0: the one of the desktop plot)
+  function chosenSpan(s) {
+    if (s) return s;
     const t = settings().plot.timeSpan;
     if (t && isFinite(t) && t > 0) return Math.max(30, Math.min(86400, Math.round(t)));
     return 600;
+  }
+
+  // The curves show the values as recorded, nothing is averaged: a sensor records one value per 4 updates. A time
+  // span is offered only when its values fit into the pixels of the charts (one value per device pixel), so the
+  // longest span depends on the display and turns with it (portrait or landscape).
+  function valueSeconds() {
+    return 4 * Math.max(0.25, (settings().updateInterval || 1000) / 1000);
+  }
+
+  function chartPixels() {
+    let css = Infinity;
+    for (const c of S.charts) {
+      const cv = c.canvas;
+      if (cv.isConnected && cv.offsetParent !== null && cv.clientWidth) css = Math.min(css, cv.clientWidth);
+    }
+    if (!isFinite(css)) css = document.documentElement.clientWidth - 64;
+    // minus the axis labels left and right of the plot area
+    return Math.max(60, (css - 56) * (window.devicePixelRatio || 1));
+  }
+
+  function maxSpan() {
+    return chartPixels() * valueSeconds();
+  }
+
+  function spanFits(s) {
+    return chosenSpan(s) <= maxSpan();
+  }
+
+  // the picked span, or the longest one that fits when the picked one is too long for this display
+  function effectiveSpan() {
+    if (spanFits(S.span)) return chosenSpan(S.span);
+    const fit = SPANS.filter((sp) => sp.s && sp.s <= maxSpan());
+    return fit.length ? fit[fit.length - 1].s : SPANS[1].s;
   }
 
   // ---------- theme ----------
@@ -913,8 +949,8 @@
         Object.assign(g, niceTicks(0, 100, tickCount), { lo: 0, hi: 100 });
         continue;
       }
-      // the axis follows the data with a small margin and the ticks are placed inside it; rounding the axis
-      // out to whole tick steps used to leave up to a third of the height empty (e.g. 20 to 60 for 28 to 54)
+      // the axis follows the data with a small margin and the ticks are placed inside it, so the curves use the
+      // full height of the chart
       const pad = (g.max - g.min) * 0.08 || Math.abs(g.max) * 0.05 || 1;
       let lo = g.min - pad;
       const hi = g.max + pad;
@@ -1069,11 +1105,17 @@
   function renderSpanChips() {
     const box = $('spanChips');
     box.textContent = '';
+    const shown = effectiveSpan();
+    const fallback = !spanFits(S.span);
     for (const sp of SPANS) {
-      const b = el('button', S.span === sp.s ? 'active' : '', sp.label || t('spanDesktop'));
+      const fits = spanFits(sp.s);
+      const active = fallback ? sp.s !== 0 && sp.s === shown : S.span === sp.s;
+      const b = el('button', active ? 'active' : '', sp.label || t('spanDesktop'));
       b.type = 'button';
-      b.setAttribute('aria-pressed', String(S.span === sp.s));
-      if (sp.s === 0) b.title = t('spanDesktopTitle');
+      b.disabled = !fits;
+      b.setAttribute('aria-pressed', String(active));
+      if (!fits) b.title = t('spanTooLong', formatAgo(maxSpan()).replace('−', ''));
+      else if (sp.s === 0) b.title = t('spanDesktopTitle');
       b.addEventListener('click', () => {
         S.span = sp.s;
         save('k26k.span', S.span);
@@ -1214,8 +1256,9 @@
 
     S.historyBusy = true;
     try {
-      const points = Math.max(60, Math.min(800, Math.round(window.innerWidth * Math.min(2, window.devicePixelRatio || 1) / 2)));
-      const url = 'api/history?span=' + effectiveSpan() + '&points=' + points + '&ids=' +
+      const points = Math.round(chartPixels());
+      S.historySpan = effectiveSpan();
+      const url = 'api/history?span=' + S.historySpan + '&points=' + points + '&ids=' +
         Array.from(ids).map(encodeURIComponent).join(',');
       const res = await fetch(url, { cache: 'no-store' });
       if (res.ok) {
@@ -1261,7 +1304,12 @@
   let resizeFrame = 0;
   window.addEventListener('resize', () => {
     cancelAnimationFrame(resizeFrame);
-    resizeFrame = requestAnimationFrame(drawAllCharts);
+    resizeFrame = requestAnimationFrame(() => {
+      // turning the display changes the longest time span that fits
+      renderSpanChips();
+      if (S.historySpan && effectiveSpan() !== S.historySpan) fetchHistory();
+      drawAllCharts();
+    });
   });
 
   $('jumpbar').addEventListener('scroll', updateJumpFade, { passive: true });

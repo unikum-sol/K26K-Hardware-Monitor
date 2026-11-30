@@ -54,11 +54,11 @@ public sealed class WebUiContext
 /// <summary>
 /// JSON endpoints under /api/ used by the mobile web interface:
 ///   GET /api/state                          tree, current values and mirrored settings
-///   GET /api/history?ids=a,b&amp;span=600&amp;points=300   value history for the given sensors
+///   GET /api/history?ids=a,b&amp;span=600   value history for the given sensors, as recorded
 /// </summary>
 public sealed class WebApi
 {
-    private const int MaxPoints = 2000;
+    private const int MaxPoints = 25000;
     private const int MaxSpanSeconds = 24 * 60 * 60;
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = false };
@@ -222,7 +222,6 @@ public sealed class WebApi
         var query = HttpUtility.ParseQueryString(request.Url.Query);
         string[] ids = (query["ids"] ?? string.Empty).Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
         int span = ParseInt(query["span"], 600, 10, MaxSpanSeconds);
-        int points = ParseInt(query["points"], 300, 10, MaxPoints);
         bool fahrenheit = _context.UnitManager?.TemperatureUnit == TemperatureUnit.Fahrenheit;
 
         Dictionary<string, SensorNode> sensors = new();
@@ -238,7 +237,7 @@ public sealed class WebApi
 
             ISensor sensor = sensorNode.Sensor;
             SensorValue[] values = sensor.Values.ToArray();
-            series[id] = Downsample(values, sensor.SensorType, now, span, points, fahrenheit);
+            series[id] = Downsample(values, sensor.SensorType, now, span, fahrenheit);
         }
 
         return new Dictionary<string, object>
@@ -260,25 +259,12 @@ public sealed class WebApi
         }
     }
 
-    // Returns [[secondsAgo, value], ...] from oldest to newest, averaged into at most `points` time buckets.
-    private static List<double[]> Downsample(SensorValue[] values, SensorType type, DateTime now, int span, int points, bool fahrenheit)
+    // Returns [[secondsAgo, value], ...] from oldest to newest: the values of the span exactly as recorded, nothing is
+    // averaged (the web interface asks only for spans whose values fit into the pixels of its charts). The last value
+    // before the span starts the curve at the left edge. A request for more than MaxPoints values gets every n-th one.
+    private static List<double[]> Downsample(SensorValue[] values, SensorType type, DateTime now, int span, bool fahrenheit)
     {
         var result = new List<double[]>();
-        double bucketSize = (double)span / points;
-
-        int bucket = -1;
-        double sum = 0, timeSum = 0;
-        int count = 0;
-
-        void Flush()
-        {
-            if (count > 0)
-                result.Add(new[] { Math.Round(timeSum / count, 2), Math.Round(sum / count, 4) });
-
-            sum = timeSum = 0;
-            count = 0;
-        }
-
         float? before = null;
 
         foreach (SensorValue value in values)
@@ -290,7 +276,7 @@ public sealed class WebApi
 
             if (ago > span)
             {
-                // remember the last value before the window, so the curve starts at the left edge
+                // remember the last value before the span, so the curve starts at the left edge
                 before = display;
                 continue;
             }
@@ -301,20 +287,23 @@ public sealed class WebApi
                 before = null;
             }
 
-            int b = (int)((span - Math.Max(0, ago)) / bucketSize);
-            if (b != bucket)
-            {
-                Flush();
-                bucket = b;
-            }
-
-            sum += display.Value;
-            timeSum += Math.Max(0, ago);
-            count++;
+            result.Add(new[] { Math.Round(Math.Max(0, ago), 2), Math.Round((double)display.Value, 4) });
         }
 
-        Flush();
-        return result;
+        if (before.HasValue)
+            result.Add(new[] { (double)span, Math.Round((double)before.Value, 4) }); // no value inside the span: the old one holds
+
+        if (result.Count <= MaxPoints)
+            return result;
+
+        // only a safety limit for requests that do not come from the web interface: real values, every n-th one
+        int step = (result.Count + MaxPoints - 1) / MaxPoints;
+        var reduced = new List<double[]>(MaxPoints + 1);
+        for (int i = 0; i < result.Count; i += step)
+            reduced.Add(result[i]);
+        if (reduced[reduced.Count - 1] != result[result.Count - 1])
+            reduced.Add(result[result.Count - 1]);
+        return reduced;
     }
 
     private static float? ToDisplayNumber(SensorType type, float? value, bool fahrenheit)
