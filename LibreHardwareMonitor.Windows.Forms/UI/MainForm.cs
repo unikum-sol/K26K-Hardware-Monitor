@@ -548,6 +548,7 @@ public sealed partial class MainForm : Form
                     break;
             }
 
+            _sensorTimeWindow = timeWindow; // K26K: also for the sensors that become active later (MainForm.History.cs)
             _computer.Accept(new SensorVisitor(delegate(ISensor sensor) { sensor.ValuesTimeWindow = timeWindow; }));
         };
 
@@ -850,6 +851,9 @@ public sealed partial class MainForm : Form
     {
         HardwareNode hardwareNode = new(hardware, _settings, _unitManager);
         hardwareNode.PlotSelectionChanged += PlotSelectionChanged;
+        hardware.SensorAdded += ApplySensorTimeWindow; // K26K (MainForm.History.cs)
+        foreach (ISensor sensor in hardware.Sensors)
+            ApplySensorTimeWindow(sensor); // hardware found later (memory modules, drives) has its sensors already
         InsertSorted(node.Nodes, hardwareNode);
         foreach (IHardware subHardware in hardware.SubHardware)
             SubHardwareAdded(subHardware, hardwareNode);

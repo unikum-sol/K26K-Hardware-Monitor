@@ -176,7 +176,11 @@ public static class SensorHistoryStore
             settings.Remove(key);
     }
 
-    /// <summary>The last hour as recorded, older values as 30 second averages, nothing older than the time window.</summary>
+    /// <summary>
+    /// The last hour as recorded, older values as 30 second averages, nothing older than the time window except the
+    /// last value before it: that value still holds at the window start (a constant value is stored as only its first
+    /// and last point, drives report only on a change), so it is kept at the window start.
+    /// </summary>
     private static SensorValue[] Thin(IEnumerable<SensorValue> values, DateTime nowUtc, TimeSpan window)
     {
         TimeSpan age = window > TimeSpan.Zero && window < MaxAge ? window : MaxAge;
@@ -188,6 +192,7 @@ public static class SensorHistoryStore
         int count = 0;
         DateTime last = default, gap = default;
         bool gapFirst = false, hasGap = false;
+        float? before = null;
 
         void Flush()
         {
@@ -205,8 +210,21 @@ public static class SensorHistoryStore
 
         foreach (SensorValue value in values)
         {
-            if (value.Time < oldest || value.Time > nowUtc)
+            if (value.Time > nowUtc)
                 continue;
+
+            if (value.Time < oldest)
+            {
+                before = value.Value;
+                continue;
+            }
+
+            if (before.HasValue)
+            {
+                if (!float.IsNaN(before.Value))
+                    result.Add(new SensorValue(before.Value, oldest));
+                before = null;
+            }
 
             if (value.Time >= full)
             {
@@ -240,6 +258,8 @@ public static class SensorHistoryStore
             }
         }
         Flush();
+        if (before.HasValue && !float.IsNaN(before.Value))
+            result.Add(new SensorValue(before.Value, oldest)); // no value inside the window: the old one still holds
         return result.ToArray();
     }
 
