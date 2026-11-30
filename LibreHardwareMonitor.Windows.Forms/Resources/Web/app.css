@@ -257,6 +257,7 @@ input[type="search"]:focus-visible { border-color: var(--accent); outline: none;
   cursor: pointer;
 }
 .segmented button.active { background: var(--surface-2); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
+.segmented button:disabled { opacity: 0.35; cursor: not-allowed; }
 
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .btn {

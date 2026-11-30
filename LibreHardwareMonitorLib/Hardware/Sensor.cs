@@ -112,9 +112,8 @@ internal class Sensor : ISensor
             if (_valuesTimeWindow != TimeSpan.Zero)
             {
                 DateTime now = DateTime.UtcNow;
-                // K26K: keep the last value before the window, it still holds at the window start. A constant value
-                // is stored as only its first and last point and some sensors report only on a change (drives), so
-                // removing every older value made such a curve start at a random moment inside the window.
+                // K26K: keep the last value before the window, it still holds at the window start (a constant value is
+                // stored as only its first and last point, so its curve keeps reaching back to the window start)
                 while (_values.Count > 1 && now - _values[1].Time > _valuesTimeWindow)
                     _values.RemoveAt(0);
 

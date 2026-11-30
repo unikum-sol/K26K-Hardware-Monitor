@@ -27,13 +27,11 @@ namespace LibreHardwareMonitor.Windows.Forms.Utilities;
 /// <summary>
 /// Saves the recorded values of all sensors in a file of its own (not in the settings) and puts them
 /// back into the settings at the next start, where every sensor reads its history when it is created.
-/// The last hour is kept as recorded, older values as 30 second averages; at most 24 hours.
+/// The last 24 hours are kept exactly as recorded, nothing is averaged.
 /// </summary>
 public static class SensorHistoryStore
 {
     public static readonly TimeSpan MaxAge = TimeSpan.FromHours(24);
-    public static readonly TimeSpan FullResolution = TimeSpan.FromHours(1);
-    public static readonly TimeSpan Bucket = TimeSpan.FromSeconds(30);
 
     private static readonly byte[] Magic = Encoding.ASCII.GetBytes("K26KHIST");
     private const int FormatVersion = 1;
@@ -41,7 +39,7 @@ public static class SensorHistoryStore
     private static readonly object FileLock = new();
 
     /// <summary>
-    /// Copies the history of all sensors, already thinned out. Call it while no sensor update runs
+    /// Copies the history of all sensors (the last 24 hours). Call it while no sensor update runs
     /// (on the UI thread after an update), it reads the value lists of the sensors.
     /// </summary>
     public static List<(string Key, SensorValue[] Values)> Capture(IComputer computer, DateTime nowUtc)
@@ -59,10 +57,10 @@ public static class SensorHistoryStore
         return sensors;
     }
 
-    /// <summary>Copies the thinned history of one sensor (the autosave goes through the sensors in small steps).</summary>
+    /// <summary>Copies the history of one sensor (the autosave goes through the sensors in small steps).</summary>
     public static void Capture(ISensor sensor, DateTime nowUtc, List<(string Key, SensorValue[] Values)> result)
     {
-        SensorValue[] values = Retry(() => Thin(sensor.Values, nowUtc, sensor.ValuesTimeWindow));
+        SensorValue[] values = Retry(() => Select(sensor.Values, nowUtc));
         if (values != null && values.Length > 0)
             result.Add((new Identifier(sensor.Identifier, "values").ToString(), values));
     }
@@ -177,36 +175,15 @@ public static class SensorHistoryStore
     }
 
     /// <summary>
-    /// The last hour as recorded, older values as 30 second averages, nothing older than the time window except the
-    /// last value before it: that value still holds at the window start (a constant value is stored as only its first
-    /// and last point, drives report only on a change), so it is kept at the window start.
+    /// The values of the last 24 hours exactly as recorded (nothing is averaged). Of the older values only the last one
+    /// is kept, at the start of the 24 hours: it still holds there (a constant value is stored as only its first and
+    /// last point), so a constant curve keeps reaching back to the start.
     /// </summary>
-    private static SensorValue[] Thin(IEnumerable<SensorValue> values, DateTime nowUtc, TimeSpan window)
+    private static SensorValue[] Select(IEnumerable<SensorValue> values, DateTime nowUtc)
     {
-        TimeSpan age = window > TimeSpan.Zero && window < MaxAge ? window : MaxAge;
-        DateTime oldest = nowUtc - age, full = nowUtc - FullResolution;
+        DateTime oldest = nowUtc - MaxAge;
         var result = new List<SensorValue>();
-
-        long bucket = long.MinValue;
-        double sum = 0;
-        int count = 0;
-        DateTime last = default, gap = default;
-        bool gapFirst = false, hasGap = false;
-        float? before = null;
-
-        void Flush()
-        {
-            // a gap (NaN, e.g. the program was not running) stays a gap, before or after the average
-            if (hasGap && gapFirst)
-                result.Add(new SensorValue(float.NaN, gap));
-            if (count > 0)
-                result.Add(new SensorValue((float)(sum / count), last));
-            if (hasGap && !gapFirst)
-                result.Add(new SensorValue(float.NaN, gap));
-            sum = 0;
-            count = 0;
-            hasGap = false;
-        }
+        SensorValue? before = null;
 
         foreach (SensorValue value in values)
         {
@@ -215,51 +192,21 @@ public static class SensorHistoryStore
 
             if (value.Time < oldest)
             {
-                before = value.Value;
+                before = value;
                 continue;
             }
 
             if (before.HasValue)
             {
-                if (!float.IsNaN(before.Value))
-                    result.Add(new SensorValue(before.Value, oldest));
+                if (!float.IsNaN(before.Value.Value))
+                    result.Add(new SensorValue(before.Value.Value, oldest));
                 before = null;
             }
-
-            if (value.Time >= full)
-            {
-                Flush();
-                bucket = long.MinValue;
-                result.Add(value);
-                continue;
-            }
-
-            long b = value.Time.Ticks / Bucket.Ticks;
-            if (b != bucket)
-            {
-                Flush();
-                bucket = b;
-            }
-
-            if (float.IsNaN(value.Value))
-            {
-                if (!hasGap)
-                {
-                    hasGap = true;
-                    gapFirst = count == 0;
-                    gap = value.Time;
-                }
-            }
-            else
-            {
-                sum += value.Value;
-                count++;
-                last = value.Time;
-            }
+            result.Add(value);
         }
-        Flush();
-        if (before.HasValue && !float.IsNaN(before.Value))
-            result.Add(new SensorValue(before.Value, oldest)); // no value inside the window: the old one still holds
+
+        if (before.HasValue && !float.IsNaN(before.Value.Value))
+            result.Add(new SensorValue(before.Value.Value, oldest)); // no value in the last 24 hours: the old one still holds
         return result.ToArray();
     }
 
