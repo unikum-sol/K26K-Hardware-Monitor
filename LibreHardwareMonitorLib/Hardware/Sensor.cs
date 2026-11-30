@@ -113,18 +113,7 @@ internal class Sensor : ISensor
             {
                 DateTime now = DateTime.UtcNow;
                 while (_values.Count > 0 && now - _values[0].Time > _valuesTimeWindow)
-                {
-                    // K26K: the oldest value still holds at the start of the window when the next value lies inside
-                    // the window (or there is none, the value is constant up to now). Move it to the window start
-                    // instead of removing it; a constant value is stored as only its first and last point, and
-                    // removing the first one made the curve start at a random recent moment.
-                    if (_values.Count == 1 || now - _values[1].Time <= _valuesTimeWindow)
-                    {
-                        _values[0] = new SensorValue(_values[0].Value, now - _valuesTimeWindow);
-                        break;
-                    }
                     _values.RemoveAt(0);
-                }
 
                 if (value.HasValue)
                 {
