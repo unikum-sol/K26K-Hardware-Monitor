@@ -36,6 +36,8 @@ public sealed partial class MainForm : Form
     private readonly UserOption _excludeUsbDevices;
     private readonly UserOption _forceDriveWakeup;
     private readonly UserOption _minimizeOnClose;
+    private bool _sessionEnds; // K26K: Windows shuts down or the user logs off
+    private bool _windowOpened; // K26K: the layout only counts once the window was opened, before that nobody can change it
     private readonly UserOption _minimizeToTray;
     private readonly PlotPanel _plotPanel;
     private readonly UserOption _readBatterySensors;
@@ -502,6 +504,10 @@ public sealed partial class MainForm : Form
 
         startupMenuItem.Visible = _startupManager.IsAvailable;
 
+        // K26K: from the start on, so the history and the settings are also saved while the program stays in the tray
+        // and its window was never opened
+        FormClosed += MainForm_FormClosed;
+
         if (startMinMenuItem.Checked)
         {
             if (!minTrayMenuItem.Checked)
@@ -520,6 +526,9 @@ public sealed partial class MainForm : Form
         // Make sure the settings are saved when the user logs off
         Microsoft.Win32.SystemEvents.SessionEnded += delegate
         {
+            if (_sessionEnds)
+                return; // K26K: the main window heard it first and saved everything
+
             SaveSensorHistoryOnExit(); // K26K
             _computer.Close();
             SaveConfiguration();
@@ -635,7 +644,11 @@ public sealed partial class MainForm : Form
     private void InitializeSplitter()
     {
         splitContainer.SplitterDistance = _settings.GetValue("splitContainer.SplitterDistance", 400);
-        splitContainer.SplitterMoved += delegate { _settings.SetValue("splitContainer.SplitterDistance", splitContainer.SplitterDistance); };
+        splitContainer.SplitterMoved += delegate
+        {
+            if (_windowOpened)
+                _settings.SetValue("splitContainer.SplitterDistance", splitContainer.SplitterDistance);
+        };
     }
 
     private void InitializePlotForm()
@@ -933,8 +946,11 @@ public sealed partial class MainForm : Form
 
         _plotPanel.SetCurrentSettings();
 
-        foreach (TreeColumn column in treeView.Columns)
-            _settings.SetValue("treeView.Columns." + column.Header + ".Width", ColumnWidthForSave(column)); // K26K: Classic width
+        if (_windowOpened)
+        {
+            foreach (TreeColumn column in treeView.Columns)
+                _settings.SetValue("treeView.Columns." + column.Header + ".Width", ColumnWidthForSave(column)); // K26K: Classic width
+        }
 
         _settings.SetValue("listenerIp", Server.ListenerIp);
         _settings.SetValue("listenerPort", Server.ListenerPort);
@@ -975,6 +991,8 @@ public sealed partial class MainForm : Form
 
     private void MainForm_Load(object sender, EventArgs e)
     {
+        _windowOpened = true;
+
         Rectangle newBounds = new()
         {
             X = _settings.GetValue("mainForm.Location.X", Location.X),
@@ -998,8 +1016,6 @@ public sealed partial class MainForm : Form
         Bounds = newBounds;
 
         RestoreCollapsedNodeState(treeView);
-
-        FormClosed += MainForm_FormClosed;
     }
 
     private void RestoreCollapsedNodeState(TreeViewAdv treeViewAdv)
@@ -1025,7 +1041,7 @@ public sealed partial class MainForm : Form
         SaveSensorHistoryOnExit(); // K26K: before the hardware closes
         _computer.Close();
         SaveConfiguration();
-        if (_runWebServer.Value)
+        if (_runWebServer.Value && !_sessionEnds) // K26K: this takes up to 5 seconds, Windows ends the server anyway
             Server.Quit();
 
         _systemTray.Dispose();
@@ -1037,6 +1053,7 @@ public sealed partial class MainForm : Form
 
     private void MainForm_FormClosed(object sender, FormClosedEventArgs e)
     {
+        _sessionEnds = e.CloseReason == CloseReason.WindowsShutDown; // K26K
         CloseApplication();
     }
 

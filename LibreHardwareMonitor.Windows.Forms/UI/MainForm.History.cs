@@ -88,6 +88,9 @@ public sealed partial class MainForm
     // after a sensor update, on the UI thread: no update changes the value lists while they are copied
     private void AutosaveHistory()
     {
+        if (_historySavedOnExit)
+            return; // the hardware is closed, the save on exit stays the last one
+
         if (_historyQueue == null)
         {
             DateTime now = DateTime.UtcNow;
