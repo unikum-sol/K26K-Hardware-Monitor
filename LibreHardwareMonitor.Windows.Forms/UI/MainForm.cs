@@ -939,11 +939,9 @@ public sealed partial class MainForm : Form
             backgroundUpdater.RunWorkerAsync();
     }
 
-    private void SaveConfiguration()
+    // K26K: hands the current state of the plot, the columns and the web server to the settings
+    private void StoreCurrentSettings()
     {
-        if (_plotPanel == null || _settings == null)
-            return;
-
         _plotPanel.SetCurrentSettings();
 
         if (_windowOpened)
@@ -957,6 +955,14 @@ public sealed partial class MainForm : Form
         _settings.SetValue("authenticationEnabled", Server.AuthEnabled);
         _settings.SetValue("authenticationUserName", Server.UserName);
         _settings.SetValue("authenticationPassword", Server.PasswordSHA256);
+    }
+
+    private void SaveConfiguration()
+    {
+        if (_plotPanel == null || _settings == null)
+            return;
+
+        StoreCurrentSettings();
 
         string fileName = Path.ChangeExtension(Application.ExecutablePath, ".config");
 

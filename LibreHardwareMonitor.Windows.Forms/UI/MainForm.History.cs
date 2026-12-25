@@ -28,8 +28,8 @@ public sealed partial class MainForm
 {
     private const string KeepHistoryKey = "keepSensorHistory";
 
-    // besides the save on exit: a crash or a power cut costs at most this much of the history
-    private static readonly TimeSpan HistoryAutosave = TimeSpan.FromMinutes(10);
+    // besides the save on exit: a crash or a power cut costs at most this much of the history and of changed settings
+    private static readonly TimeSpan AutosaveInterval = TimeSpan.FromMinutes(10);
 
     // the autosave copies this many sensors per update, so a full day of history never stalls the window
     private const int HistorySensorsPerUpdate = 40;
@@ -40,6 +40,7 @@ public sealed partial class MainForm
     private DateTime _historyTime;
     private List<(string Key, SensorValue[] Values)> _historyCaptured;
     private DateTime _lastHistorySave = DateTime.UtcNow;
+    private DateTime _lastSettingsSave = DateTime.UtcNow;
     private volatile bool _historyWriting;
     private readonly object _historyExitLock = new();
     private bool _historySavedOnExit;
@@ -82,7 +83,32 @@ public sealed partial class MainForm
             wasOn = _keepHistory.Value;
         };
 
-        backgroundUpdater.RunWorkerCompleted += delegate { AutosaveHistory(); };
+        backgroundUpdater.RunWorkerCompleted += delegate
+        {
+            AutosaveSettings();
+            AutosaveHistory();
+        };
+    }
+
+    // after a sensor update, on the UI thread: the file is small and only written when a setting changed
+    private void AutosaveSettings()
+    {
+        DateTime now = DateTime.UtcNow;
+        if (_historySavedOnExit || now - _lastSettingsSave < AutosaveInterval)
+            return;
+        _lastSettingsSave = now;
+
+        try
+        {
+            StoreCurrentSettings();
+            // the history of a sensor that is not there right now stays in memory (the sensor reads it when it comes
+            // back), but does not belong into the settings file
+            _settings.SaveWhileRunning(Path.ChangeExtension(Application.ExecutablePath, ".config"), key => !SensorHistoryStore.IsHistory(key));
+        }
+        catch (Exception)
+        {
+            // e.g. no write access: the next save tries it again
+        }
     }
 
     // after a sensor update, on the UI thread: no update changes the value lists while they are copied
@@ -94,7 +120,7 @@ public sealed partial class MainForm
         if (_historyQueue == null)
         {
             DateTime now = DateTime.UtcNow;
-            if (!KeepHistory || _historyWriting || now - _lastHistorySave < HistoryAutosave)
+            if (!KeepHistory || _historyWriting || now - _lastHistorySave < AutosaveInterval)
                 return;
             _lastHistorySave = now;
             _historyTime = now;

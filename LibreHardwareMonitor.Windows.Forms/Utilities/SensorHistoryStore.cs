@@ -170,9 +170,12 @@ public static class SensorHistoryStore
     /// </summary>
     public static void RemoveFromSettings(PersistentSettings settings)
     {
-        foreach (string key in settings.Keys.Where(k => k.EndsWith(ValuesSuffix, StringComparison.Ordinal)).ToList())
+        foreach (string key in settings.Keys.Where(IsHistory).ToList())
             settings.Remove(key);
     }
+
+    /// <summary>Whether a key of the settings holds the history of a sensor.</summary>
+    public static bool IsHistory(string key) => key.EndsWith(ValuesSuffix, StringComparison.Ordinal);
 
     /// <summary>
     /// The values of the last 24 hours exactly as recorded (nothing is averaged). Of the older values only the last one
