@@ -4,10 +4,12 @@
 // Partial Copyright (C) Michael Möller <mmoeller@openhardwaremonitor.org> and Contributors.
 // All Rights Reserved.
 
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Xml;
 using LibreHardwareMonitor.Hardware;
@@ -73,7 +75,8 @@ public class PersistentSettings : ISettings
         }
     }
 
-    public void Save(string fileName)
+    // K26K: the content of the settings file, belongsToFile picks the keys (null: all)
+    private byte[] Serialize(Func<string, bool> belongsToFile)
     {
         XmlDocument doc = new XmlDocument();
         doc.AppendChild(doc.CreateXmlDeclaration("1.0", "utf-8", null));
@@ -83,21 +86,64 @@ public class PersistentSettings : ISettings
         configuration.AppendChild(appSettings);
         foreach (KeyValuePair<string, string> keyValuePair in _settings)
         {
+            if (belongsToFile != null && !belongsToFile(keyValuePair.Key))
+                continue;
+
             XmlElement add = doc.CreateElement("add");
             add.SetAttribute("key", keyValuePair.Key);
             add.SetAttribute("value", keyValuePair.Value);
             appSettings.AppendChild(add);
         }
 
-        byte[] file;
         using (var memory = new MemoryStream())
         {
             using (var writer = new StreamWriter(memory, Encoding.UTF8))
             {
                 doc.Save(writer);
             }
-            file = memory.ToArray();
+            return memory.ToArray();
         }
+    }
+
+    /// <summary>
+    /// K26K: saves while the program runs. Nothing is written when the file has this content already. The new file is
+    /// complete on the disk before it takes the place of the last one, so an interrupted save never destroys the settings.
+    /// </summary>
+    public void SaveWhileRunning(string fileName, Func<string, bool> belongsToFile)
+    {
+        byte[] file = Serialize(belongsToFile);
+        if (File.Exists(fileName) && File.ReadAllBytes(fileName).SequenceEqual(file))
+            return;
+
+        string temp = fileName + ".tmp";
+        try
+        {
+            using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write))
+            {
+                stream.Write(file, 0, file.Length);
+                stream.Flush(true);
+            }
+
+            if (File.Exists(fileName))
+            {
+                string backupFileName = fileName + ".backup"; // Load reads it when there is no usable settings file
+                File.Replace(temp, fileName, backupFileName);
+                File.Delete(backupFileName);
+            }
+            else
+            {
+                File.Move(temp, fileName);
+            }
+        }
+        finally
+        {
+            File.Delete(temp); // only still there when it could not take the place of the last one
+        }
+    }
+
+    public void Save(string fileName)
+    {
+        byte[] file = Serialize(null);
 
         string backupFileName = fileName + ".backup";
         if (File.Exists(fileName))

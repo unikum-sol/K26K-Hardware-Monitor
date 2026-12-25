@@ -58,6 +58,9 @@ The desktop app itself comes with new designs: **Sci-Fi** and **Bridge**, each w
   the file is deleted. The plot, the web interface and its charts show the restored
   history; the short Fancy and Sci-Fi charts start fresh.
 
+- **Changed settings are saved while the program runs**: the curve selection, names, design, window size and all other
+  settings go into `K26KHardwareMonitor.config` every 10 minutes when something changed, on exit and at Windows shutdown.
+
 - **Mobile web interface** at `http://<PC-IP>:<port>/` (default port 8085)
   - One card per hardware item with its key values in the header, sensor groups, large readable values and load bars
   - Quick-jump bar (CPU, GPU, storage, network …) for systems with many devices
