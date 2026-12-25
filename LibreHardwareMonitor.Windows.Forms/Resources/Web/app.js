@@ -893,9 +893,35 @@
     return ticks;
   }
 
-  function nearest(pts, ago) {
+  // The recorded points of a time span and the live value, from the left edge of the chart to now. The history ages
+  // between two requests (elapsed), so its points move to the left and over the edge. The line is cut exactly at the
+  // edge, between the last point before the span and the first one inside it; this point is marked with true. A
+  // constant value is recorded as only its first and last point, its line runs over the whole chart this way.
+  function spanPoints(history, live, elapsed, span) {
+    const pts = [];
+    let before = null;
+    const add = (ago, value) => {
+      if (ago > span) { before = [ago, value]; return; }
+      if (before) {
+        const k = (before[0] - span) / (before[0] - ago);
+        pts.push([span, before[1] + (value - before[1]) * k, true]);
+        before = null;
+      }
+      pts.push([ago, value]);
+    };
+    for (const p of history) add(p[0] + elapsed, p[1]);
+    if (live !== null) add(0, live);
+    return pts;
+  }
+
+  // The value at a moment: the nearest recorded point, on a constant stretch (recorded as only its first and last
+  // point) the moment itself.
+  function valueAt(pts, ago) {
     let best = null, d = Infinity;
-    for (const p of pts) {
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], next = pts[i + 1];
+      if (next && p[1] === next[1] && p[0] >= ago && next[0] <= ago) return [ago, p[1]];
+      if (p[2]) continue;
       const dd = Math.abs(p[0] - ago);
       if (dd < d) { d = dd; best = p; }
     }
@@ -923,11 +949,10 @@
 
     const series = opts.ids.map((id, index) => {
       const s = S.sensors.get(id);
-      const pts = (S.history[id] || []).map((p) => [p[0] + elapsed, p[1]]);
-      if (s && s.value !== null && s.value !== undefined && isFinite(s.value)) pts.push([0, s.value]);
+      const live = s && s.value !== null && s.value !== undefined && isFinite(s.value) ? s.value : null;
       return {
         s, index, unit: s ? s.unit : '',
-        pts: pts.filter((p) => p[0] <= span),
+        pts: spanPoints(S.history[id] || [], live, elapsed, span),
         color: colorFor(s),
         dash: DASHES[index % DASHES.length]
       };
@@ -1057,7 +1082,7 @@
 
       const rows = [];
       for (const se of series) {
-        const p = nearest(se.pts, ago);
+        const p = valueAt(se.pts, ago);
         if (!p) continue;
         const g = groups.get(opts.multiAxis ? se.unit : '_');
         ctx.fillStyle = T.surface;

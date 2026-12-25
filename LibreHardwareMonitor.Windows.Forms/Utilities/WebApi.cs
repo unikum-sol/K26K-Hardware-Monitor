@@ -260,38 +260,44 @@ public sealed class WebApi
     }
 
     // Returns [[secondsAgo, value], ...] from oldest to newest: the values of the span exactly as recorded, nothing is
-    // averaged (the web interface asks only for spans whose values fit into the pixels of its charts). The last value
-    // before the span starts the curve at the left edge. A request for more than MaxPoints values gets every n-th one.
+    // averaged (the web interface asks only for spans whose values fit into the pixels of its charts). The first entry is
+    // the last value before the span with its own time: the curve enters the span from there, a constant value is recorded
+    // as only its first and last point. After a gap in the recording (NaN, the program was not running) the curve starts
+    // with the next value. A request for more than MaxPoints values gets every n-th one.
     private static List<double[]> Downsample(SensorValue[] values, SensorType type, DateTime now, int span, bool fahrenheit)
     {
         var result = new List<double[]>();
+        double beforeAgo = 0;
         float? before = null;
 
         foreach (SensorValue value in values)
         {
-            double ago = (now - value.Time).TotalSeconds;
+            double ago = Math.Max(0, (now - value.Time).TotalSeconds);
             float? display = ToDisplayNumber(type, value.Value, fahrenheit);
             if (!display.HasValue || float.IsNaN(display.Value) || float.IsInfinity(display.Value))
+            {
+                before = null;
                 continue;
+            }
 
             if (ago > span)
             {
-                // remember the last value before the span, so the curve starts at the left edge
+                beforeAgo = ago;
                 before = display;
                 continue;
             }
 
             if (before.HasValue)
             {
-                result.Add(new[] { (double)span, Math.Round((double)before.Value, 4) });
+                result.Add(new[] { Math.Round(beforeAgo, 2), Math.Round((double)before.Value, 4) });
                 before = null;
             }
 
-            result.Add(new[] { Math.Round(Math.Max(0, ago), 2), Math.Round((double)display.Value, 4) });
+            result.Add(new[] { Math.Round(ago, 2), Math.Round((double)display.Value, 4) });
         }
 
         if (before.HasValue)
-            result.Add(new[] { (double)span, Math.Round((double)before.Value, 4) }); // no value inside the span: the old one holds
+            result.Add(new[] { Math.Round(beforeAgo, 2), Math.Round((double)before.Value, 4) }); // no value inside the span
 
         if (result.Count <= MaxPoints)
             return result;
