@@ -501,6 +501,7 @@ public sealed partial class MainForm : Form
         InitializeSplitter();
         InitializeDesign(); // K26K: Classic, Sci-Fi and Fancy designs (MainForm.Design.cs)
         InitializeHistory(); // K26K: keep the sensor history after a restart (MainForm.History.cs)
+        InitializeUpdate(); // K26K: look for new releases and install them (MainForm.Update.cs)
 
         startupMenuItem.Visible = _startupManager.IsAvailable;
 

@@ -30,6 +30,9 @@ public class SensorNotifyIcon : IDisposable
     private readonly Font _font;
     private readonly Font _smallFont;
 
+    /// <summary>K26K: for notices, see <see cref="SystemTray.ShowNotice"/>.</summary>
+    internal NotifyIconAdv Icon => _notifyIcon;
+
     public SensorNotifyIcon(SystemTray sensorSystemTray, ISensor sensor, PersistentSettings settings, UnitManager unitManager)
     {
         _unitManager = unitManager;

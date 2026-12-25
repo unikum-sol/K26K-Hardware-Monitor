@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Windows.Forms;
 using LibreHardwareMonitor.Hardware;
 using LibreHardwareMonitor.Windows.Forms.Utilities;
+using Microsoft.Win32;
 
 namespace LibreHardwareMonitor.Windows.Forms.UI;
 
@@ -20,6 +21,7 @@ public class SystemTray : IDisposable
     private readonly List<SensorNotifyIcon> _sensorList = new List<SensorNotifyIcon>();
     private bool _mainIconEnabled;
     private readonly NotifyIconAdv _mainIcon;
+    private Action _noticeClicked; // K26K
 
     public SystemTray(IComputer computer, PersistentSettings settings, UnitManager unitManager)
     {
@@ -160,6 +162,28 @@ public class SystemTray : IDisposable
     public void SendExitCommand()
     {
         ExitCommand?.Invoke(this, null);
+    }
+
+    /// <summary>
+    /// K26K: a Windows notice at the icon that is shown right now. False: the program has no icon in the tray, or notices
+    /// are switched off in the Windows settings.
+    /// </summary>
+    public bool ShowNotice(string text, Action clicked)
+    {
+        NotifyIconAdv icon = _mainIcon.Visible ? _mainIcon : _sensorList.Count > 0 ? _sensorList[0].Icon : null;
+        if (icon == null || Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\PushNotifications", "ToastEnabled", 1) is 0)
+            return false;
+
+        _noticeClicked = clicked;
+        icon.BalloonTipClicked -= NoticeClicked;
+        icon.BalloonTipClicked += NoticeClicked;
+        icon.ShowBalloonTip(20000, "K26K Hardware Monitor", text, ToolTipIcon.None);
+        return true;
+    }
+
+    private void NoticeClicked(object sender, EventArgs e)
+    {
+        _noticeClicked?.Invoke();
     }
 
     private void UpdateMainIconVisibility()

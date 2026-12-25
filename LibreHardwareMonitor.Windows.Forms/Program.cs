@@ -8,6 +8,7 @@ using System;
 using System.IO;
 using System.Windows.Forms;
 using LibreHardwareMonitor.Windows.Forms.UI;
+using LibreHardwareMonitor.Windows.Forms.Utilities;
 
 namespace LibreHardwareMonitor.Windows.Forms;
 
@@ -36,6 +37,9 @@ public static class Program
             };
             Application.Run();
         }
+
+        // K26K: everything is saved and closed, now a new version can take the place of this one (menu Help, Update)
+        UpdateInstaller.AtExit?.Install();
     }
 
     private static bool IsFileAvailable(string fileName)
