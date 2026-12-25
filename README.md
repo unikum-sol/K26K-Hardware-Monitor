@@ -61,6 +61,16 @@ The desktop app itself comes with new designs: **Sci-Fi** and **Bridge**, each w
 - **Changed settings are saved while the program runs**: the curve selection, names, design, window size and all other
   settings go into `K26KHardwareMonitor.config` every 10 minutes when something changed, on exit and at Windows shutdown.
 
+- **Updates from within the program** (**Help → Update**): the window shows the installed version and the latest one
+  from the [releases](https://github.com/unikum-sol/K26K-Hardware-Monitor/releases) of this repository, a click installs it.
+  - Searches by itself every hour to every 30 days (every day by default) or never. A new version is announced by a
+    notice at the icon in the tray, or by the window when Windows shows no notices, and only installed after a click
+  - Compares the SHA-256 checksum of the download with the one on GitHub, then every single file with the package, before
+    and after the exchange. Only a package that matches is installed
+  - The program closes and starts again; settings, history and your own files in the program folder stay as they are
+  - The last version comes back when the new one does not start
+  - A search sends only the name and the version of the program to GitHub
+
 - **Mobile web interface** at `http://<PC-IP>:<port>/` (default port 8085)
   - One card per hardware item with its key values in the header, sensor groups, large readable values and load bars
   - Quick-jump bar (CPU, GPU, storage, network …) for systems with many devices
