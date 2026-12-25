@@ -67,7 +67,7 @@ The desktop app itself comes with new designs: **Sci-Fi** and **Bridge**, each w
   - Chart time span from 1 min to 24 h, or the same as the desktop plot. The charts show the values as recorded,
     nothing is averaged, one value per pixel: spans with more values than the charts have pixels are greyed out.
     The limit follows the display, so it differs in portrait and landscape and on a monitor (with 1 s updates a
-    sensor records one value every 4 s: a phone shows about 30 to 45 minutes, a 1920 px wide window about 1 hour)
+    sensor records one value every 4 s: a phone shows 30 minutes to 1 hour, a 1920 px wide window 1 hour)
   - Search/filter, expand/collapse, can be added to the home screen as an app
   - English and German interface, switchable in the view menu; English by default, the choice is remembered in the browser
   - Light and dark mode derived from the desktop theme, WCAG-oriented contrast, line styles in addition to colors
@@ -94,7 +94,8 @@ The desktop app itself comes with new designs: **Sci-Fi** and **Bridge**, each w
   - Update interval
 - **New JSON API** (read-only):
   - `GET /api/state`: sensor tree, current values and mirrored settings
-  - `GET /api/history?ids=<id1>,<id2>&span=<seconds>`: value history of the span as recorded (at most 25000 values per sensor)
+  - `GET /api/history?ids=<id1>,<id2>&span=<seconds>`: value history of the span as recorded, starting with the last
+    value before it (at most 25000 values per sensor)
 - The previous web page is still available as `classic.html`; `data.json`, `/Sensor` and `/metrics` work as before.
 
 ## Usage
