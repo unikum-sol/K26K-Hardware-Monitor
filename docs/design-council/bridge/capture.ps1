@@ -1,7 +1,7 @@
 <#
   Screenshots of the Bridge design for the design council (no administrator rights needed).
 
-  - Renders the Bridge Fancy dashboard, header and status strip from the snapshots in ..\snapshots (idle, load)
+  - Renders the Bridge Fancy dashboard, header and status strip from the scenarios in ..\sample-data (idle, load)
     at 1920x1080, 1366x768, 150 % scaling, with reduced motion and during the boot sequence.
   - Starts K26KHardwareMonitor.exe without elevation in a temporary copy (Bridge and Bridge Fancy, once with
     real CPU load) and captures the real window with PrintWindow. Without elevation some sensors are missing;
@@ -17,14 +17,14 @@ param(
 $ErrorActionPreference = 'Stop'
 # (Windows PowerShell has no $PSScriptRoot in parameter defaults)
 if (-not $Build) { $Build = Join-Path $PSScriptRoot "..\..\..\bin\Release\net10.0-windows" }
-$out = Join-Path $PSScriptRoot "round-$Round"
+$out = Join-Path $PSScriptRoot ("round-{0:00}" -f $Round)
 New-Item -ItemType Directory -Force $out | Out-Null
 $exe = Join-Path (Resolve-Path $Build) "K26KHardwareMonitor.exe"
-$snapshots = Join-Path $PSScriptRoot "..\snapshots"
+$samples = Join-Path $PSScriptRoot "..\sample-data"
 $env:__COMPAT_LAYER = 'RunAsInvoker'
 
 function Render-Snapshot($snapshot, $file, $size, $extra = @()) {
-  $arguments = @("--render-snapshot", (Join-Path $snapshots "$snapshot.json"), (Join-Path $out $file)) + $extra + @("--size", $size, "--t", "7.4")
+  $arguments = @("--render-snapshot", (Join-Path $samples "$snapshot.json"), (Join-Path $out $file)) + $extra + @("--size", $size, "--t", "7.4")
   $p = Start-Process $exe -ArgumentList $arguments -PassThru -WindowStyle Hidden
   $p.WaitForExit(60000) | Out-Null
 }

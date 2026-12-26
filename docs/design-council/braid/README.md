@@ -63,12 +63,12 @@ the meaning of every value). These studies became the first complete version.
 ## How the pictures are made
 
 - `fancy-*`: rendered with `K26KHardwareMonitor.exe --render-snapshot ... --view braid-fancy` from the scenarios in
-  `snapshots/` (idle, load, hot, a laptop without graphics card and fan sensor, 64 threads). `capture.ps1 -Round N` draws them
+  [sample-data](../sample-data) (idle, load, hot, a laptop without graphics card and fan sensor, 64 threads). `capture.ps1 -Round N` draws them
   without administrator rights, together with the bars of the main window (`braid-header`, `braid-status`).
 - `normal-*`: the main window of the running program with a simulated computer (90 sensors, a load jump 18 s after the
   start). The simulation replaces the hardware layer in a test build and is not part of the repository.
 - For the movement the members played the dashboard in steps of 0.1 s: the opening, a load jump and the way back.
-- Every round had about 30 pictures and three film strips. The folders `round-1` to `round-3` keep four of them: dashboard at
+- Every round had about 30 pictures and three film strips. The folders `round-01` to `round-03` keep four of them: dashboard at
   rest, under load and hot, main window under load. `final` holds the same pictures of the finished design and a film strip
   of the load jump until the busy strands run together (one picture every 0.4 s).
 
@@ -76,8 +76,8 @@ the meaning of every value). These studies became the first complete version.
 
 ## Round 1: first complete version
 
-Pictures: [idle](round-1/fancy-idle.jpg), [load](round-1/fancy-load.jpg), [hot](round-1/fancy-hot.jpg),
-[main window](round-1/normal-load.jpg)
+Pictures: [idle](round-01/fancy-idle.jpg), [load](round-01/fancy-load.jpg), [hot](round-01/fancy-hot.jpg),
+[main window](round-01/normal-load.jpg)
 
 | | Art | Interface | Light | Data | Motion |
 | --- | :-: | :-: | :-: | :-: | :-: |
@@ -134,8 +134,8 @@ Pictures: [idle](round-1/fancy-idle.jpg), [load](round-1/fancy-load.jpg), [hot](
 
 ## Round 2: one light, one time
 
-Pictures: [idle](round-2/fancy-idle.jpg), [load](round-2/fancy-load.jpg), [hot](round-2/fancy-hot.jpg),
-[main window](round-2/normal-load.jpg)
+Pictures: [idle](round-02/fancy-idle.jpg), [load](round-02/fancy-load.jpg), [hot](round-02/fancy-hot.jpg),
+[main window](round-02/normal-load.jpg)
 
 | | Art | Interface | Light | Data | Motion |
 | --- | :-: | :-: | :-: | :-: | :-: |
@@ -178,8 +178,8 @@ Pictures: [idle](round-2/fancy-idle.jpg), [load](round-2/fancy-load.jpg), [hot](
 
 ## Round 3: all members give 9
 
-Pictures: [idle](round-3/fancy-idle.jpg), [load](round-3/fancy-load.jpg), [hot](round-3/fancy-hot.jpg),
-[main window](round-3/normal-load.jpg)
+Pictures: [idle](round-03/fancy-idle.jpg), [load](round-03/fancy-load.jpg), [hot](round-03/fancy-hot.jpg),
+[main window](round-03/normal-load.jpg)
 
 | | Art | Interface | Light | Data | Motion |
 | --- | :-: | :-: | :-: | :-: | :-: |

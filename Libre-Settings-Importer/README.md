@@ -21,8 +21,8 @@ Not imported, because it is not part of the settings file:
 - **Autostart**: enable it again in K26K under *Options → Run On Windows Startup*.
   K26K uses its own autostart entry, so the autostart of LibreHardwareMonitor stays untouched.
 
-Fixed plot axis ranges saved by LibreHardwareMonitor are ignored by K26K v1.1 and later,
-so the autoscaling bug of the original is not carried over.
+Fixed plot axis ranges saved by LibreHardwareMonitor are ignored by K26K v1.1 and later:
+the axes of the plot scale to the data.
 
 ## Usage
 

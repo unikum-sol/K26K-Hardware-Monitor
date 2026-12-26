@@ -1,25 +1,28 @@
 <#
-  Screenshots for the desktop design council (no administrator rights needed).
+  Screenshots of the Sci-Fi and Fancy designs for the design council (no administrator rights needed).
 
-  - Renders the Fancy dashboard from the snapshots in .\snapshots (idle, load) at 1920x1080 and 1366x768.
+  - Renders the Fancy dashboard from the scenarios in ..\sample-data (idle, load) at 1920x1080 and 1366x768.
   - Starts K26KHardwareMonitor.exe without elevation in a temporary copy (Sci-Fi and Fancy) and captures
     the real window with PrintWindow. Without elevation some sensors are missing; the renders show full data.
 
-  Usage: .\capture.ps1 -Round 1 [-Build ..\..\bin\Release\net10.0-windows]
+  Usage: .\capture.ps1 -Round 1 [-Build ..\..\..\bin\Release\net10.0-windows]
 #>
 param(
   [Parameter(Mandatory = $true)][int]$Round,
-  [string]$Build = (Join-Path $PSScriptRoot "..\..\bin\Release\net10.0-windows")
+  [string]$Build = ""
 )
 
 $ErrorActionPreference = 'Stop'
-$out = Join-Path $PSScriptRoot "round-$Round"
+# (Windows PowerShell has no $PSScriptRoot in parameter defaults)
+if (-not $Build) { $Build = Join-Path $PSScriptRoot "..\..\..\bin\Release\net10.0-windows" }
+$out = Join-Path $PSScriptRoot ("round-{0:00}" -f $Round)
 New-Item -ItemType Directory -Force $out | Out-Null
 $exe = Join-Path (Resolve-Path $Build) "K26KHardwareMonitor.exe"
+$samples = Join-Path $PSScriptRoot "..\sample-data"
 $env:__COMPAT_LAYER = 'RunAsInvoker'
 
 function Render($snapshot, $file, $size, $extra = @()) {
-  $args = @("--render-snapshot", (Join-Path $PSScriptRoot "snapshots\$snapshot.json"), (Join-Path $out $file), "--size", $size, "--t", "7.4") + $extra
+  $args = @("--render-snapshot", (Join-Path $samples "$snapshot.json"), (Join-Path $out $file), "--size", $size, "--t", "7.4") + $extra
   $p = Start-Process $exe -ArgumentList $args -PassThru -WindowStyle Hidden
   $p.WaitForExit(60000) | Out-Null
 }
