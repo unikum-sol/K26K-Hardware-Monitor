@@ -3,15 +3,16 @@
 K26K Hardware Monitor is an extended version of [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor).
 It adds a **new web interface optimized for smartphones**: all sensors and charts can be viewed in the browser
 of a phone, tablet or another PC, with the same settings you configured in the desktop app.
-The desktop app itself comes with new designs: **Sci-Fi** and **Bridge**, each with an animated **Fancy** dashboard.
+The desktop app itself comes with new designs: **Sci-Fi**, **Bridge** and **Braid**, each with an animated **Fancy** dashboard.
 
 ## What's new?
 
 - **Desktop designs** under **View → Design** (the choice is remembered):
   - **Sci-Fi** (default): HUD header with live values and system state, status strip, framed sensor grid with
-    device and group heads, segmented meters and colored values (orange from 70 %, pink with ▲ from 90 %),
-    plot with legend, axis heads, line styles per curve and calm axis scaling. All functions of the classic
-    window (rename, hide, plot, pen color, context menus, gadget, tray, web server) stay the same.
+    device and group heads, segmented meters (orange from 70 %, pink from 90 %) and colored values (load orange
+    from 80 %, pink with ▲ from 95 %), plot with legend, axis heads, line styles per curve and calm axis scaling.
+    All functions of the classic window (rename, hide, plot, pen color, context menus, gadget, tray, web server)
+    stay the same.
   - **Fancy Mode** (**F11**, the FANCY button or the menu; **Esc** returns): an animated dashboard inside the main
     window with computed metrics: system stress (0 to 100, with its composition and weights), thermal headroom,
     energy distribution (estimates marked as such), session energy, core matrix, activity and power history.
@@ -27,28 +28,49 @@ The desktop app itself comes with new designs: **Sci-Fi** and **Bridge**, each w
     flow into the core with the part's share), a block per device, system flow (load as fill, share of the power
     as track thickness), core matrix, thermals, activity, telemetry, energy distribution, thermal headroom and
     power history. It needs about as much CPU as Fancy.
-  - Sci-Fi, Bridge and both dashboards have no Windows title bar: minimize, maximize and close are drawn in the
-    design (Sci-Fi and Bridge at the right of the menu row, the dashboards in their top strip). The menu row, the header and the top strip move the window
-    (drag, double click to maximize, snap), the window edges resize it.
+  - **Braid** (new): a calm look of fine threads of light on deep violet, without frames, boxes or permanent movement.
+    The sensors hang on a tree of threads in the color of their device. The header shows the live values and a small
+    braided ring with the system stress and the reason for its state. The plot draws soft curves in the colors you
+    choose, on scales in whole steps that follow the visible time, with the current value at the right end. Amber means
+    warm or nearly full, red with ▲ means hot. All functions of the classic window stay the same, as in Sci-Fi.
+  - **Braid Fancy** (new; F11, the FANCY button or the menu while Braid is active; **Esc** returns): the Fancy dashboard
+    with the same data and functions, drawn as strands of light. CPU, GPU, memory, fans, drives and network flow as six
+    strands into a braided ring, the stress index. More load makes a strand wider and faster, and from 70 % on it swings
+    over to the most loaded device. A light runs along a strand when its load rises clearly. A plait shows how the power
+    splits between CPU, GPU and the rest, a net of small rings the load of every CPU thread, and from High Load on an
+    amber thread leads to the thermal headroom. Below are the temperatures with their limits, five minutes of activity
+    and power, and a cord with the states since the start. It needs less CPU than Fancy.
+  - Sci-Fi, Bridge, Braid and the dashboards have no Windows title bar: minimize, maximize and close are drawn in the
+    design (in the windows at the right of the menu row, in the dashboards in their top strip). The menu row, the header
+    and the top strip move the window (drag, double click to maximize, snap), the window edges resize it.
+  - Memory in the headers, in the dashboards and in the stress index is the physical memory of the PC.
   - **Classic**: the familiar LibreHardwareMonitor look with the Light/Dark/Black/Auto themes. With Windows
     high contrast, the first start uses Classic.
 
   <p>
-    <img src="docs/images/desktop-scifi.png" alt="Sci-Fi design under full CPU load: HUD header, sensor grid with pink meters and plot with legend" width="800">
+    <img src="docs/images/desktop-scifi.png" alt="Sci-Fi design under load: HUD header with live values, sensor grid with segmented meters and plot with legend" width="800">
   </p>
   <p>
     <img src="docs/images/desktop-fancy.png" alt="Fancy dashboard: orbital view with system stress in the center, hardware tiles, core matrix, telemetry, energy distribution and power history" width="800">
   </p>
   <p>
-    <img src="docs/images/desktop-bridge.png" alt="Bridge design under full CPU load: elbow frames, colored pill menu, sensor grid with rounded meters and plot" width="800">
+    <img src="docs/images/desktop-bridge.png" alt="Bridge design under load: elbow frames, colored pill menu, sensor grid with rounded meters and plot" width="800">
   </p>
   <p>
     <img src="docs/images/desktop-bridge-fancy.png" alt="Bridge Fancy dashboard: device blocks in the left arm, stress field with orbits and a scale, system flow, core matrix, thermals, telemetry and power history" width="800">
   </p>
+  <p>
+    <img src="docs/images/desktop-braid.png" alt="Braid design under load: sensors on a tree of fine threads, header with live values and a braided stress ring in amber, plot with soft curves" width="800">
+  </p>
+  <p>
+    <img src="docs/images/desktop-braid-fancy.jpg" alt="Braid Fancy dashboard under load: six strands of light run from the devices into a braided ring with the stress index, a plait shows the power, a net of small rings the CPU threads" width="800">
+  </p>
 
-  <sub>Sci-Fi and Bridge windows under full CPU load (real data), the dashboards with a sample load scenario.
-  How the designs were reviewed is documented in [docs/desktop-design-council](docs/desktop-design-council/README.md)
-  and, for Bridge, in [docs/desktop-design-council/bridge](docs/desktop-design-council/bridge/README.md).</sub>
+  <sub>The windows with a simulated PC under load, the dashboards with a sample load scenario. How the designs were reviewed is
+  documented in
+  [docs/desktop-design-council](docs/desktop-design-council/README.md), for Bridge in
+  [docs/desktop-design-council/bridge](docs/desktop-design-council/bridge/README.md) and for Braid in
+  [docs/desktop-design-council/braid](docs/desktop-design-council/braid/README.md).</sub>
 
 
 - **24 hours of history for every sensor**, kept after a restart (**Options → Keep History After Restart**, on by
@@ -86,15 +108,15 @@ The desktop app itself comes with new designs: **Sci-Fi** and **Bridge**, each w
   - Light and dark mode derived from the desktop theme, WCAG-oriented contrast, line styles in addition to colors
 
   <p>
-    <img src="docs/images/webui-mobile-dark.png" alt="Web interface on a phone in dark mode: history card with load, power and temperature charts" width="260">
+    <img src="docs/images/webui-mobile-dark.png" alt="Web interface on a phone in dark mode: history card with power and temperature charts" width="260">
     &nbsp;
-    <img src="docs/images/webui-mobile-light.png" alt="Web interface on a phone in light mode: CPU card with temperatures, load bars, clocks and power" width="260">
+    <img src="docs/images/webui-mobile-light.png" alt="Web interface on a phone in light mode: CPU card with temperatures and load bars" width="260">
   </p>
   <p>
-    <img src="docs/images/webui-desktop-dark.png" alt="Web interface in a desktop browser in dark mode" width="800">
+    <img src="docs/images/webui-desktop-dark.png" alt="Web interface in a desktop browser in dark mode: history card with the charts of half an hour" width="800">
   </p>
 
-  <sub>Screenshots with sample data: phone in dark and light mode, desktop browser in dark mode.</sub>
+  <sub>Screenshots with a simulated PC: phone in dark and light mode, desktop browser in dark mode.</sub>
 
 - **Mirrored desktop settings** (live, no reload needed):
   - Theme (Light/Dark/Black/Auto) including the plot color palette
@@ -138,7 +160,7 @@ dotnet build LibreHardwareMonitor.Windows.Forms\LibreHardwareMonitor.Windows.For
 The new web interface lives in `LibreHardwareMonitor.Windows.Forms/Resources/Web/` (`index.html`, `app.js`, `app.css`),
 the API in `LibreHardwareMonitor.Windows.Forms/Utilities/WebApi.cs`.
 How the design was reviewed and refined is documented in [docs/design-council](docs/design-council/README.md).
-The desktop designs live in `UI/SciFi/`, `UI/Fancy/`, `UI/Bridge/` and `Telemetry/`; their review is documented in
+The desktop designs live in `UI/SciFi/`, `UI/Fancy/`, `UI/Bridge/`, `UI/Braid/` and `Telemetry/`; their review is documented in
 [docs/desktop-design-council](docs/desktop-design-council/README.md).
 
 ## Pulling in updates from LibreHardwareMonitor
@@ -157,15 +179,18 @@ git merge upstream/master
   The MPL notices in those files are kept; section 3.3 of the MPL 2.0 allows distributing them as part of a
   larger work under the (A)GPL.
 - New K26K files (`WebApi.cs`, `Resources/Web/index.html`, `app.js`, `app.css`, `manifest.webmanifest`, `icon.svg`,
-  the desktop designs in `UI/SciFi/`, `UI/Fancy/`, `UI/Bridge/`, `UI/Themes/SciFiTheme.cs`, `UI/Themes/BridgeTheme.cs`,
-  `UI/MainForm.Design.cs`, `UI/MainForm.Bridge.cs` and `Telemetry/`)
+  the desktop designs in `UI/SciFi/`, `UI/Fancy/`, `UI/Bridge/`, `UI/Braid/`, `UI/Themes/SciFiTheme.cs`,
+  `UI/Themes/BridgeTheme.cs`, `UI/Themes/BraidTheme.cs`, `UI/Themes/IPlotLegend.cs`, `UI/WholeStepAxis.cs`,
+  `UI/MainForm.Design.cs`, `UI/MainForm.Bridge.cs`, `UI/MainForm.Braid.cs` and `Telemetry/`)
   are licensed under AGPL-3.0-or-later.
 - The desktop designs use [SkiaSharp](https://github.com/mono/SkiaSharp) (MIT) and the embedded fonts
-  [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) and [Antonio](https://github.com/googlefonts/antonioFont)
-  (both SIL Open Font License 1.1).
+  [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), [Antonio](https://github.com/googlefonts/antonioFont)
+  and [Sora](https://github.com/sora-xor/sora-font) (all SIL Open Font License 1.1).
 - The Bridge design is an original work: its layout, shapes, colors and texts were drawn for this project. It is
   not affiliated with or endorsed by any film or television production and uses none of their artwork, logos,
   names or fonts.
+- The Braid design is an original work as well. Only its mood and its principle of movement follow the scene
+  "The Braid" (uispace.org); shapes, colors, texts and code were made for this project.
 - Further third-party notices: [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 
 The web interface links to the source code (AGPL section 13).

@@ -5,6 +5,8 @@ The desktop app gets two new designs next to the unchanged Classic look:
 - **Sci-Fi** (new default): the main window with an HUD header, status strip, framed sensor grid and plot. Style reference: the FUI scene "Patch-7" (uispace.org).
 - **Fancy**: an animated dashboard inside the main window (View, Design, Fancy Mode, the FANCY button or F11; Esc returns). Style reference: the FUI scene "Bloom-Line" (uispace.org).
 
+The designs that came later have a log of their own: [Bridge](bridge/README.md) and [Braid](braid/README.md).
+
 Only palette and style ideas were taken from the references (read from their CSS); all drawing code is our own. The references say "free for personal use"; no assets or code from them are used.
 
 ## Council
