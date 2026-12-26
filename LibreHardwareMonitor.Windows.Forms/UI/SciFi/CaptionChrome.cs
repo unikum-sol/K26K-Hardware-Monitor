@@ -47,6 +47,9 @@ public sealed class CaptionPalette
     public SKColor PillClose { get; set; }
     public SKColor PillInactive { get; set; }
 
+    /// <summary>Rounded thin glyphs on a soft light (Braid) instead of cells.</summary>
+    public bool Threads { get; set; }
+
     /// <summary>The palette of the active design, used by the window buttons in the menu row.</summary>
     public static CaptionPalette Current { get; set; }
 
@@ -85,6 +88,11 @@ public static class CaptionChrome
         if (p.Pills)
         {
             DrawPill(c, r, kind, maximized, hot, pressed, active, p, k);
+            return;
+        }
+        if (p.Threads)
+        {
+            DrawThreads(c, r, kind, maximized, hot, pressed, active, p, k);
             return;
         }
 
@@ -187,6 +195,53 @@ public static class CaptionChrome
                 break;
             default:
                 pen.StrokeCap = SKStrokeCap.Round;
+                c.DrawLine(cx - s, cy - s, cx + s, cy + s, pen);
+                c.DrawLine(cx - s, cy + s, cx + s, cy - s, pen);
+                break;
+        }
+    }
+
+    /// <summary>Thin lines with round ends; a touched button lights up in the accent color (close: the alarm color).</summary>
+    private static void DrawThreads(SKCanvas c, SKRect r, WindowButton kind, bool maximized, bool hot, bool pressed, bool active, CaptionPalette p, float k)
+    {
+        SKColor tone = kind == WindowButton.Close ? p.Alarm : p.Accent;
+        float cx = (float)Math.Floor(r.MidX) + 0.5f;
+        float cy = (float)Math.Floor(r.MidY) + 0.5f;
+        if (hot || pressed)
+        {
+            using var light = new SKPaint
+            {
+                IsAntialias = true,
+                Shader = SKShader.CreateRadialGradient(new SKPoint(cx, cy), 17 * k, new[] { tone.WithAlpha(pressed ? 0.5f : 0.34f), tone.WithAlpha(0f) }, SKShaderTileMode.Clamp)
+            };
+            c.DrawCircle(cx, cy, 17 * k, light);
+        }
+
+        float s = (float)Math.Round(5 * k);
+        using SKPaint pen = Fui.Stroke(hot || pressed ? tone : active ? p.Glyph : p.GlyphInactive, 1.4f * k);
+        pen.StrokeCap = SKStrokeCap.Round;
+        float round = 2.6f * k;
+        switch (kind)
+        {
+            case WindowButton.Minimize:
+                c.DrawLine(cx - s, cy, cx + s, cy, pen);
+                break;
+            case WindowButton.Maximize when maximized:
+            {
+                float o = 2.5f * k;
+                c.DrawRoundRect(new SKRect(cx - s, cy - s + o, cx + s - o, cy + s), round, round, pen);
+                using var back = new SKPath();
+                back.MoveTo(cx - s + o + round * 0.6f, cy - s);
+                back.LineTo(cx + s - round, cy - s);
+                back.QuadTo(cx + s, cy - s, cx + s, cy - s + round);
+                back.LineTo(cx + s, cy + s - o - round * 0.6f);
+                c.DrawPath(back, pen);
+                break;
+            }
+            case WindowButton.Maximize:
+                c.DrawRoundRect(new SKRect(cx - s, cy - s, cx + s, cy + s), round, round, pen);
+                break;
+            default:
                 c.DrawLine(cx - s, cy - s, cx + s, cy + s, pen);
                 c.DrawLine(cx - s, cy + s, cx + s, cy - s, pen);
                 break;
@@ -314,7 +369,7 @@ internal sealed class CaptionButtonItem : ToolStripItem
             CaptionPalette palette = CaptionPalette.Current;
             CaptionChrome.Draw(c, new SKRect(0, 0, w, h), Kind, _maximized, _hot, _pressed, _active, palette, k);
             // a short rule in front of the group separates it from the menu
-            if (Kind == WindowButton.Minimize && !_hot && !_pressed && !palette.Pills)
+            if (Kind == WindowButton.Minimize && !_hot && !_pressed && !palette.Pills && !palette.Threads)
             {
                 using SKPaint sep = Fui.Stroke(palette.Rule, Math.Max(1, (float)Math.Round(k)));
                 c.DrawLine(0.5f, h * 0.25f, 0.5f, h * 0.75f, sep);

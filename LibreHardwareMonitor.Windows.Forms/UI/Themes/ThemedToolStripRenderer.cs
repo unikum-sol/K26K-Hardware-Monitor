@@ -3,6 +3,16 @@ using System.Windows.Forms;
 
 namespace LibreHardwareMonitor.Windows.Forms.UI.Themes
 {
+    /// <summary>A theme that draws the check marks and the arrows of the menus itself.</summary>
+    public interface IMenuMarkPainter
+    {
+        /// <summary>Paints the mark of a checked item before its text.</summary>
+        void PaintMenuCheck(Graphics g, Rectangle text, ToolStripItem item);
+
+        /// <summary>Paints the arrow of an item that opens another list.</summary>
+        void PaintMenuArrow(ToolStripArrowRenderEventArgs e);
+    }
+
     public class ThemedToolStripRenderer : ToolStripRenderer
     {
         protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)
@@ -20,12 +30,22 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Themes
 
         protected override void OnRenderArrow(ToolStripArrowRenderEventArgs e)
         {
+            if (Theme.Current is IMenuMarkPainter painter && e.Direction == ArrowDirection.Right)
+            {
+                painter.PaintMenuArrow(e);
+                return;
+            }
+
             e.ArrowColor = e.Item.Selected ? Theme.Current.MenuSelectedForegroundColor : Theme.Current.MenuForegroundColor;
             base.OnRenderArrow(e);
         }
 
         protected override void OnRenderItemCheck(ToolStripItemImageRenderEventArgs e)
         {
+            // (drawn together with the text, whose place it follows)
+            if (Theme.Current is IMenuMarkPainter)
+                return;
+
             using (Pen pen = new Pen(e.Item.Selected ? Theme.Current.MenuSelectedForegroundColor : Theme.Current.MenuForegroundColor))
             {
                 int x = 10;
@@ -39,6 +59,8 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Themes
 
         protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
         {
+            if (Theme.Current is IMenuMarkPainter painter && e.Item is ToolStripMenuItem { Checked: true } && e.Text == e.Item.Text)
+                painter.PaintMenuCheck(e.Graphics, e.TextRectangle, e.Item);
             e.TextColor = (Theme.Current as IMenuItemPainter)?.MenuItemTextColor(e.Item)
                           ?? (e.Item.Selected ? Theme.Current.MenuSelectedForegroundColor : Theme.Current.MenuForegroundColor);
             base.OnRenderItemText(e);

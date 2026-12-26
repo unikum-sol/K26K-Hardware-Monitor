@@ -86,12 +86,12 @@ public sealed partial class MainForm
     // The bottom padding of the tree's panel grows by the remainder, so the tree shows whole rows only.
     private void SnapBridgeTree()
     {
-        if (_design != UiDesign.Bridge || _fancyActive)
+        if (_design != UiDesign.Bridge && _design != UiDesign.Braid || _fancyActive)
             return;
         Panel panel = treeView.Parent as Panel;
         if (panel == null)
             return;
-        Padding pad = BridgePanelPadding;
+        Padding pad = _design == UiDesign.Braid ? BraidTreePadding : BridgePanelPadding;
         int available = panel.ClientSize.Height - pad.Top - pad.Bottom;
         int header = treeView.UseColumns ? treeView.ColumnHeaderHeight : 0;
         int row = Math.Max(1, treeView.RowHeight);

@@ -39,6 +39,12 @@ public static partial class BridgeFancyRenderer
 
     private sealed class Renderer : IDashboardRenderer
     {
+        public bool KeepsPicture => false;
+
+        public void Release()
+        {
+        }
+
         public SKRect MotionArea(int width, int height)
         {
             // the stress field and the flow tracks move; both sit in the first column

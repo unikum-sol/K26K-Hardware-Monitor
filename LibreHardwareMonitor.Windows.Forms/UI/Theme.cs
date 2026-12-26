@@ -178,6 +178,9 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Themes
         // K26K: gap between stacked plot axes (fraction of the height), a hint shown while nothing is plotted, uppercase axis titles.
         public virtual double PlotStackGap => 0;
         public virtual string PlotEmptyHint => null;
+        /// <summary>The design draws this hint itself in the middle of the empty plot.</summary>
+        public virtual void PaintPlotHint(OxyPlot.IRenderContext rc, OxyPlot.OxyRect area) { }
+        public virtual bool PaintsPlotHint => false;
         public virtual bool PlotUppercaseTitles => false;
 
         // K26K: label format of the time axis; null keeps the original "h:mm".
@@ -185,7 +188,35 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Themes
 
         // K26K: horizontal heads per stacked axis instead of rotated titles, a legend, and dashed separators.
         public virtual bool PlotAxisHeads => false;
+        /// <summary>Text and color of these heads.</summary>
+        public virtual string PlotAxisHead(string name, string unit) => name.ToUpperInvariant() + (string.IsNullOrEmpty(unit) ? "" : "  //  " + unit);
+        public virtual Color PlotHeadColor => HyperlinkColor;
+        /// <summary>The unit behind a head in the color of the axis labels; null when the head names it already.</summary>
+        public virtual string PlotAxisUnit(string unit) => null;
+        /// <summary>Room above the first and above every other stacked axis for these heads, in pixels at 96 DPI; it takes the place of <see cref="PlotStackGap"/>.</summary>
+        public virtual (double First, double Other) PlotHeadRoom => (0, 0);
+        /// <summary>Label of a moment that many seconds ago, with the step between two labels and the seconds in view; null uses <see cref="PlotTimeFormat"/>.</summary>
+        public virtual string PlotTimeLabel(double seconds, double step, double span) => null;
+        /// <summary>Value axes end on grid lines and change their range only in whole steps; percentages always show 0 to 100.</summary>
+        public virtual bool PlotWholeSteps => false;
+        /// <summary>The curves reach up to now: the current value of a sensor is the last point of its curve, and the legend shows it too.</summary>
+        public virtual bool PlotToNow => false;
+        /// <summary>False: no frame and no ticks, every axis area ends with its own lines.</summary>
+        public virtual bool PlotFrame => true;
+        public virtual Color PlotTimeGridColor => PlotGridMajorColor;
+        /// <summary>Soft curves instead of straight lines from point to point: they go through all points and never leave the values of two neighbors.</summary>
+        public virtual bool PlotSmoothCurves => false;
+        /// <summary>Width of the seam on both sides of a curve that keeps crossing curves apart, 0 for none.</summary>
+        public virtual double PlotCurveSeam => 0;
+        /// <summary>How much of a crossed curve this seam covers, 0 to 1.</summary>
+        public virtual double PlotCurveSeamOpacity => 1;
+        /// <summary>Every curve is drawn once more above all others with this opacity, so a covered one still shows; 0 for none.</summary>
+        public virtual double PlotCurveVeil => 0;
+        /// <summary>Soft light in the color of a curve below it and around its newest value.</summary>
+        public virtual bool PlotCurveLight => false;
         public virtual bool PlotShowLegend => false;
+        /// <summary>A legend of the design's own that stands below the plot; null uses the one inside the plot.</summary>
+        public virtual IPlotLegend CreatePlotLegend() => null;
         public virtual bool PlotDashedSeparators => false;
 
         // K26K: plot font size (NaN = OxyPlot default), minimum line width, line styles that differ

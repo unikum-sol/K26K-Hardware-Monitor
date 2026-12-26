@@ -77,7 +77,7 @@ public sealed class FancyDashboard : SkiaView
         };
     }
 
-    /// <summary>The design that draws the dashboard (Fancy or Bridge Fancy); everything else stays the same.</summary>
+    /// <summary>The design that draws the dashboard (Fancy, Bridge Fancy or Braid Fancy); everything else stays the same.</summary>
     public IDashboardRenderer Renderer
     {
         get => _renderer;
@@ -85,6 +85,7 @@ public sealed class FancyDashboard : SkiaView
         {
             if (value == null || value == _renderer)
                 return;
+            _renderer.Release();
             _renderer = value;
             _cacheDirty = true;
             Invalidate();
@@ -188,6 +189,8 @@ public sealed class FancyDashboard : SkiaView
     protected override void OnVisibleChanged(EventArgs e)
     {
         base.OnVisibleChanged(e);
+        if (!Visible)
+            _renderer.Release();
         UpdateTimer();
     }
 
@@ -263,6 +266,13 @@ public sealed class FancyDashboard : SkiaView
         _options.Previous = _previous;
         _options.SinceUpdate = now - _arrivedAt;
         _options.ScrollPeriod = _period > 0 ? _period : 1;
+
+        if (_renderer.KeepsPicture)
+        {
+            _options.Layer = FancyLayer.All;
+            _exit = _renderer.Render(canvas, width, height, scale, _model, now, _options);
+            return;
+        }
 
         // the boot sequence changes everything, so it is drawn completely each frame
         if (!ReducedMotion && _options.SinceOpen < BootSeconds)
