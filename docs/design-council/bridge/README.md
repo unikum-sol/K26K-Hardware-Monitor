@@ -29,14 +29,16 @@ The same four Claude models as for Sci-Fi and Fancy review the same screenshots 
 
 ## How the screenshots are made
 
-`capture.ps1 -Round N` writes everything into `round-N/` without administrator rights:
+`capture.ps1 -Round N` writes everything into the folder of the round (`round-01` to `round-07`) without administrator rights:
 
-- `bridge-fancy-*.png`, `bridge-header-*.png`, `bridge-status-*.png`: rendered with `K26KHardwareMonitor.exe --render-snapshot ... --view bridge-fancy|bridge-header|bridge-status` from the scenarios in `../snapshots/` (the same as for Fancy).
+- `bridge-fancy-*.png`, `bridge-header-*.png`, `bridge-status-*.png`: rendered with `K26KHardwareMonitor.exe --render-snapshot ... --view bridge-fancy|bridge-header|bridge-status` from the scenarios in [sample-data](../sample-data) (the same as for Fancy).
 - `window-*.png`: the real main window (Bridge, Bridge under 100 % CPU load, Bridge Fancy), started without elevation in a temporary folder and captured with `PrintWindow`. Without elevation some sensors are n/a, and the values differ from the recorded scenarios.
 
 ---
 
 ## Round 1: first version
+
+Pictures: [round-01](round-01)
 
 | | M1 Opus | M2 Sonnet | M3 Sonnet | M4 Haiku |
 | --- | :-: | :-: | :-: | :-: |
@@ -75,6 +77,8 @@ The same four Claude models as for Sci-Fi and Fancy review the same screenshots 
 
 ## Round 2
 
+Pictures: [round-02](round-02)
+
 | | M1 Opus | M2 Sonnet | M3 Sonnet | M4 Haiku |
 | --- | :-: | :-: | :-: | :-: |
 | Overall | 9 | 8.5 | 8.5 | 8 |
@@ -106,6 +110,8 @@ The same four Claude models as for Sci-Fi and Fancy review the same screenshots 
 
 ## Round 3
 
+Pictures: [round-03](round-03)
+
 | | M1 Opus | M2 Sonnet | M3 Sonnet | M4 Haiku |
 | --- | :-: | :-: | :-: | :-: |
 | Overall | 9 | 9 | 9 | 8 |
@@ -130,6 +136,8 @@ The same four Claude models as for Sci-Fi and Fancy review the same screenshots 
 
 ## Round 4
 
+Pictures: [round-04](round-04)
+
 | | M1 Opus | M2 Sonnet | M3 Sonnet | M4 Haiku |
 | --- | :-: | :-: | :-: | :-: |
 | Overall | 9 | 9 | 9.3 | 8 |
@@ -152,6 +160,8 @@ The same four Claude models as for Sci-Fi and Fancy review the same screenshots 
 
 ## Round 5
 
+Pictures: [round-05](round-05)
+
 | | M1 Opus | M2 Sonnet | M3 Sonnet | M4 Haiku |
 | --- | :-: | :-: | :-: | :-: |
 | Overall | 9 | 9 | 9.4 | 9 |
@@ -170,6 +180,8 @@ M1, M2 and M3 confirmed their scores. M4 asked for one more change in the main w
 
 ## Round 6
 
+Pictures: [round-06](round-06)
+
 | | M4 Haiku |
 | --- | :-: |
 | Overall | 9 |
@@ -184,6 +196,8 @@ M4 asked for a visible track behind the scroll thumb, so it reads as a scrollbar
 - The Bridge scrollbar has a dark groove (#2E2822) along the full tree height behind the orange thumb.
 
 ## Round 7: result
+
+Pictures: [round-07](round-07)
 
 | | M1 Opus | M2 Sonnet | M3 Sonnet | M4 Haiku |
 | --- | :-: | :-: | :-: | :-: |

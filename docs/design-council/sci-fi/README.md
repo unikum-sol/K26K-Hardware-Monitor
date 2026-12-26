@@ -1,11 +1,11 @@
-# Design council: Sci-Fi and Fancy designs of the desktop app
+# Design council: Sci-Fi and Fancy
 
 The desktop app gets two new designs next to the unchanged Classic look:
 
 - **Sci-Fi** (new default): the main window with an HUD header, status strip, framed sensor grid and plot. Style reference: the FUI scene "Patch-7" (uispace.org).
 - **Fancy**: an animated dashboard inside the main window (View, Design, Fancy Mode, the FANCY button or F11; Esc returns). Style reference: the FUI scene "Bloom-Line" (uispace.org).
 
-The designs that came later have a log of their own: [Bridge](bridge/README.md) and [Braid](braid/README.md).
+The designs that came later have a log of their own: [Bridge](../bridge/README.md) and [Braid](../braid/README.md).
 
 Only palette and style ideas were taken from the references (read from their CSS); all drawing code is our own. The references say "free for personal use"; no assets or code from them are used.
 
@@ -22,9 +22,9 @@ Four Claude models review the same screenshots every round. The process ends whe
 
 ## How the screenshots are made
 
-`capture.ps1 -Round N` writes everything into `round-N/` without administrator rights:
+`capture.ps1 -Round N` writes everything into the folder of the round (`round-00` to `round-10`) without administrator rights:
 
-- `fancy-*.png` and `header-*.png`: rendered with `K26KHardwareMonitor.exe --render-snapshot` from the scenarios in `snapshots/` (`idle.json`, `load.json`). The scenarios are based on a real recording of the development PC (`real-limited.json`); values that need driver access (CPU temperature and power, fans) were filled in with plausible numbers.
+- `fancy-*.png` and `header-*.png`: rendered with `K26KHardwareMonitor.exe --render-snapshot` from the scenarios in [sample-data](../sample-data) (`idle.json`, `load.json`). The scenarios are based on a real recording of the development PC (`real-limited.json`); values that need driver access (CPU temperature and power, fans) were filled in with plausible numbers.
 - `window-*.png`: the real main window, started without elevation in a temporary folder and captured with `PrintWindow`. Without elevation some sensors are missing and the plot only has a few seconds of data.
 
 The blue title bar in the window captures is the Windows 10 system color; on Windows 11 the Sci-Fi theme colors it.
@@ -44,6 +44,8 @@ The blue title bar in the window captures is the Windows 10 system color; on Win
 ---
 
 ## Round 0: first version
+
+Pictures: [round-00](round-00)
 
 | | M1 Opus | M2 Sonnet | M3 Sonnet | M4 Haiku |
 | --- | :-: | :-: | :-: | :-: |
@@ -83,6 +85,8 @@ Fancy dashboard
 
 ## Round 1: scores
 
+Pictures: [round-01](round-01)
+
 | | M1 Opus | M2 Sonnet | M3 Sonnet | M4 Haiku |
 | --- | :-: | :-: | :-: | :-: |
 | Overall | 7 | 8 | 8 | 7 |
@@ -119,6 +123,8 @@ Both
 
 ## Round 2: scores
 
+Pictures: [round-02](round-02)
+
 | | M1 Opus | M2 Sonnet | M3 Sonnet | M4 Haiku |
 | --- | :-: | :-: | :-: | :-: |
 | Overall | 8 | 8.5 | 8.5 | 8 |
@@ -151,6 +157,8 @@ Fancy dashboard
 - Less glow (smaller radius and alpha) and a new menu option **View, Design, Glow Effects** to switch all glow off (`fancy-load-no-glow-1920.png`). Motion: node pulses at most 0.75 Hz, the core breathes at 0.25 Hz, no flashing areas.
 
 ## Round 3: scores
+
+Pictures: [round-03](round-03)
 
 | | M1 Opus | M2 Sonnet | M3 Sonnet | M4 Haiku |
 | --- | :-: | :-: | :-: | :-: |
@@ -191,6 +199,8 @@ Both
 
 ## Round 4: scores
 
+Pictures: [round-04](round-04)
+
 | | M1 Opus | M2 Sonnet | M3 Sonnet | M4 Haiku |
 | --- | :-: | :-: | :-: | :-: |
 | Overall | **9** | **9** | **9** | 8 |
@@ -225,6 +235,8 @@ Both
 
 ## Round 5: scores
 
+Pictures: [round-05](round-05)
+
 | | M1 Opus | M2 Sonnet | M3 Sonnet | M4 Haiku |
 | --- | :-: | :-: | :-: | :-: |
 | Overall | **9** | **9** | **9** | 8 |
@@ -250,6 +262,8 @@ Fancy dashboard
 
 ## Round 6: scores
 
+Pictures: [round-06](round-06)
+
 | | M1 Opus | M2 Sonnet | M3 Sonnet | M4 Haiku |
 | --- | :-: | :-: | :-: | :-: |
 | Overall | **9** | **9** | **9** | 8 |
@@ -273,6 +287,8 @@ Fancy dashboard
 
 ## Round 7: scores
 
+Pictures: [round-07](round-07)
+
 | | M1 Opus | M2 Sonnet | M3 Sonnet | M4 Haiku |
 | --- | :-: | :-: | :-: | :-: |
 | Overall | **9** | **9** | **9** | 8 |
@@ -292,6 +308,8 @@ Fancy dashboard
 
 ## Round 8: scores
 
+Pictures: [round-08](round-08)
+
 | | M1 Opus | M2 Sonnet | M3 Sonnet | M4 Haiku |
 | --- | :-: | :-: | :-: | :-: |
 | Overall | **9** | **9** | **9** | 8 |
@@ -307,6 +325,8 @@ Sci-Fi main window
 - The status strip explains the meter colors: `METER  < 70 %  ≥ 70 %  ≥ 90 %` (only when there is room).
 
 ## Round 9: scores
+
+Pictures: [round-09](round-09)
 
 | | M1 Opus | M2 Sonnet | M3 Sonnet | M4 Haiku |
 | --- | :-: | :-: | :-: | :-: |
@@ -325,6 +345,8 @@ Sci-Fi main window
 - Not changed on purpose: a device without readable sensors gets no `// 0 CH`; with it, the long board name lost its end.
 
 ## Round 10: scores
+
+Pictures: [round-10](round-10)
 
 | | M1 Opus | M2 Sonnet | M3 Sonnet | M4 Haiku |
 | --- | :-: | :-: | :-: | :-: |

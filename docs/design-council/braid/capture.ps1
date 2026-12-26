@@ -1,8 +1,8 @@
 <#
   Pictures of the Braid design for the design council (no administrator rights needed).
 
-  Draws the Braid Fancy dashboard and the bars of the main window from the samples in snapshots\ with the real
-  program code and saves them as JPEG in round-N\. The pictures of the whole main window come from the running
+  Draws the Braid Fancy dashboard and the bars of the main window from the scenarios in ..\sample-data with the real
+  program code and saves them as JPEG in the folder of the round. The pictures of the whole main window come from the running
   program and are not made here.
 
   Usage: .\capture.ps1 -Round 4 [-Build ..\..\..\bin\Release\net10.0-windows]
@@ -16,7 +16,7 @@ $ErrorActionPreference = 'Stop'
 # (Windows PowerShell has no $PSScriptRoot in parameter defaults)
 if (-not $Build) { $Build = Join-Path $PSScriptRoot "..\..\..\bin\Release\net10.0-windows" }
 $exe = Join-Path (Resolve-Path $Build) "K26KHardwareMonitor.exe"
-$out = Join-Path $PSScriptRoot "round-$Round"
+$out = Join-Path $PSScriptRoot ("round-{0:00}" -f $Round)
 New-Item -ItemType Directory -Force $out | Out-Null
 $env:__COMPAT_LAYER = 'RunAsInvoker'
 
@@ -27,7 +27,7 @@ $quality.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.
 
 function Save-Picture($sample, $name, $size, $view = "braid-fancy", $more = @()) {
   $png = Join-Path $env:TEMP "k26k-braid-$name.png"
-  $json = Join-Path $PSScriptRoot "snapshots\$sample.json"
+  $json = Join-Path $PSScriptRoot "..\sample-data\$sample.json"
   $arguments = @("--render-snapshot", "`"$json`"", "`"$png`"", "--view", $view, "--size", $size, "--t", "8") + $more
   $process = Start-Process $exe -ArgumentList $arguments -PassThru -WindowStyle Hidden
   $process.WaitForExit(60000) | Out-Null

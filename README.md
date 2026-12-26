@@ -66,11 +66,9 @@ The desktop app itself comes with new designs: **Sci-Fi**, **Bridge** and **Brai
     <img src="docs/images/desktop-braid-fancy.jpg" alt="Braid Fancy dashboard under load: six strands of light run from the devices into a braided ring with the stress index, a plait shows the power, a net of small rings the CPU threads" width="800">
   </p>
 
-  <sub>The windows with a simulated PC under load, the dashboards with a sample load scenario. How the designs were reviewed is
-  documented in
-  [docs/desktop-design-council](docs/desktop-design-council/README.md), for Bridge in
-  [docs/desktop-design-council/bridge](docs/desktop-design-council/bridge/README.md) and for Braid in
-  [docs/desktop-design-council/braid](docs/desktop-design-council/braid/README.md).</sub>
+  <sub>The windows with a simulated PC under load, the dashboards with a sample load scenario. How the designs were reviewed:
+  [Sci-Fi and Fancy](docs/design-council/sci-fi/README.md), [Bridge](docs/design-council/bridge/README.md),
+  [Braid](docs/design-council/braid/README.md).</sub>
 
 
 - **24 hours of history for every sensor**, kept after a restart (**Options → Keep History After Restart**, on by
@@ -159,9 +157,8 @@ dotnet build LibreHardwareMonitor.Windows.Forms\LibreHardwareMonitor.Windows.For
 
 The new web interface lives in `LibreHardwareMonitor.Windows.Forms/Resources/Web/` (`index.html`, `app.js`, `app.css`),
 the API in `LibreHardwareMonitor.Windows.Forms/Utilities/WebApi.cs`.
-How the design was reviewed and refined is documented in [docs/design-council](docs/design-council/README.md).
-The desktop designs live in `UI/SciFi/`, `UI/Fancy/`, `UI/Bridge/`, `UI/Braid/` and `Telemetry/`; their review is documented in
-[docs/desktop-design-council](docs/desktop-design-council/README.md).
+The desktop designs live in `UI/SciFi/`, `UI/Fancy/`, `UI/Bridge/`, `UI/Braid/` and `Telemetry/`.
+How every design was reviewed and refined is documented in [docs/design-council](docs/design-council/README.md).
 
 ## Pulling in updates from LibreHardwareMonitor
 
