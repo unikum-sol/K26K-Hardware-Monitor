@@ -95,7 +95,7 @@ public static class FancyTween
 
         if (a.Thermals.Count == b.Thermals.Count && a.Thermals.Select(t => t.Name).SequenceEqual(b.Thermals.Select(t => t.Name)))
         {
-            m.Thermals = b.Thermals.Select((t, i) => new ThermalEntry { Name = t.Name, Limit = t.Limit, Temp = Lerp(a.Thermals[i].Temp, t.Temp, progress(i)) }).ToList();
+            m.Thermals = b.Thermals.Select((t, i) => new ThermalEntry { Id = t.Id, Name = t.Name, Limit = t.Limit, Max = t.Max, Temp = Lerp(a.Thermals[i].Temp, t.Temp, progress(i)) }).ToList();
         }
 
         return m;

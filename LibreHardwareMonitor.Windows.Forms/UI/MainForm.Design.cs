@@ -23,6 +23,7 @@ using System.Windows.Forms;
 using Aga.Controls.Tree.NodeControls;
 using LibreHardwareMonitor.Hardware;
 using LibreHardwareMonitor.Windows.Forms.Telemetry;
+using LibreHardwareMonitor.Windows.Forms.UI.Braid;
 using LibreHardwareMonitor.Windows.Forms.UI.Bridge;
 using LibreHardwareMonitor.Windows.Forms.UI.Design;
 using LibreHardwareMonitor.Windows.Forms.UI.Fancy;
@@ -35,7 +36,8 @@ public enum UiDesign
 {
     Classic,
     SciFi,
-    Bridge
+    Bridge,
+    Braid
 }
 
 public sealed partial class MainForm
@@ -50,6 +52,7 @@ public sealed partial class MainForm
     private ToolStripMenuItem _designClassicItem;
     private ToolStripMenuItem _designSciFiItem;
     private ToolStripMenuItem _designBridgeItem;
+    private ToolStripMenuItem _designBraidItem;
     private ToolStripMenuItem _fancyItem;
     private ToolStripMenuItem _reducedMotionItem;
     private ToolStripMenuItem _fancyGlowItem;
@@ -62,7 +65,7 @@ public sealed partial class MainForm
     private Font _sciFiValueFont;
     private Font _sciFiDeviceFont;
 
-    /// <summary>Header and status strip of the active design (Sci-Fi or Bridge), null in Classic.</summary>
+    /// <summary>Header and status strip of the active design (Sci-Fi, Bridge or Braid), null in Classic.</summary>
     private Control _activeHeader;
     private Control _activeStatus;
 
@@ -84,6 +87,7 @@ public sealed partial class MainForm
     private int _classicRowHeight;
     private Padding _classicPanel1Padding;
     private Padding _classicPanel2Padding;
+    private int _classicSplitterWidth;
     private FormBorderStyle _savedBorder;
     private FormWindowState _savedState;
     private bool _fullscreen;
@@ -106,6 +110,7 @@ public sealed partial class MainForm
         _classicRowHeight = treeView.RowHeight;
         _classicPanel1Padding = splitContainer.Panel1.Padding;
         _classicPanel2Padding = splitContainer.Panel2.Padding;
+        _classicSplitterWidth = splitContainer.SplitterWidth;
         _skiaAvailable = SkiaWorks();
 
         BuildDesignMenu();
@@ -124,6 +129,7 @@ public sealed partial class MainForm
         splitContainer.Panel1.Paint += SciFiPanel_Paint;
         splitContainer.Panel2.Paint += SciFiPanel_Paint;
         InitializeBridge();
+        InitializeBraid();
 
         // Sci-Fi is the default, except with Windows high contrast, where Classic follows the system colors
         string saved = _settings.GetValue("design", System.Windows.Forms.SystemInformation.HighContrast ? "classic" : "scifi");
@@ -143,6 +149,7 @@ public sealed partial class MainForm
         _reducedMotionItem.Checked = _settings.GetValue("fancyReducedMotion", !ClientAreaAnimationsEnabled());
         _fancyFullscreenItem.Checked = _settings.GetValue("fancyFullscreen", false);
         _fancyGlowItem.Checked = _settings.GetValue("fancyGlow", true);
+        ApplyBraidOptions();
 
         if (!_skiaAvailable || saved == "classic")
         {
@@ -150,9 +157,14 @@ public sealed partial class MainForm
         }
         else
         {
-            bool bridge = saved == "bridge" || saved == "bridgefancy";
-            ApplyDesign(bridge ? UiDesign.Bridge : UiDesign.SciFi, false);
-            if (saved == "fancy" || saved == "bridgefancy")
+            UiDesign design = saved switch
+            {
+                "bridge" or "bridgefancy" => UiDesign.Bridge,
+                "braid" or "braidfancy" => UiDesign.Braid,
+                _ => UiDesign.SciFi
+            };
+            ApplyDesign(design, false);
+            if (saved == DesignKey(design, true))
                 EnterFancy();
         }
     }
@@ -197,6 +209,7 @@ public sealed partial class MainForm
         _designClassicItem = new ToolStripMenuItem("Classic");
         _designSciFiItem = new ToolStripMenuItem("Sci-Fi");
         _designBridgeItem = new ToolStripMenuItem("Bridge");
+        _designBraidItem = new ToolStripMenuItem("Braid");
         _fancyItem = new ToolStripMenuItem("Fancy Mode") { ShortcutKeyDisplayString = "F11" };
         _reducedMotionItem = new ToolStripMenuItem("Reduced Motion");
         _fancyFullscreenItem = new ToolStripMenuItem("Fancy Mode in Fullscreen");
@@ -207,11 +220,13 @@ public sealed partial class MainForm
             _settings.SetValue("fancyGlow", _fancyGlowItem.Checked);
             if (_fancy != null)
                 _fancy.Glow = _fancyGlowItem.Checked;
+            ApplyBraidOptions();
         };
 
         _designClassicItem.Click += delegate { ApplyDesign(UiDesign.Classic, true); };
         _designSciFiItem.Click += delegate { ApplyDesign(UiDesign.SciFi, true); };
         _designBridgeItem.Click += delegate { ApplyDesign(UiDesign.Bridge, true); };
+        _designBraidItem.Click += delegate { ApplyDesign(UiDesign.Braid, true); };
         _fancyItem.Click += delegate { ToggleFancy(); };
         _reducedMotionItem.Click += delegate
         {
@@ -219,6 +234,7 @@ public sealed partial class MainForm
             _settings.SetValue("fancyReducedMotion", _reducedMotionItem.Checked);
             if (_fancy != null)
                 _fancy.ReducedMotion = _reducedMotionItem.Checked;
+            ApplyBraidOptions();
         };
         _fancyFullscreenItem.Click += delegate
         {
@@ -226,7 +242,7 @@ public sealed partial class MainForm
             _settings.SetValue("fancyFullscreen", _fancyFullscreenItem.Checked);
         };
 
-        designMenu.DropDownItems.AddRange(new ToolStripItem[] { _designClassicItem, _designSciFiItem, _designBridgeItem, new ToolStripSeparator(), _fancyItem, _reducedMotionItem, _fancyGlowItem, _fancyFullscreenItem });
+        designMenu.DropDownItems.AddRange(new ToolStripItem[] { _designClassicItem, _designSciFiItem, _designBridgeItem, _designBraidItem, new ToolStripSeparator(), _fancyItem, _reducedMotionItem, _fancyGlowItem, _fancyFullscreenItem });
         viewMenuItem.DropDownItems.Add(new ToolStripSeparator());
         viewMenuItem.DropDownItems.Add(designMenu);
 
@@ -234,8 +250,9 @@ public sealed partial class MainForm
         {
             _designSciFiItem.Enabled = false;
             _designBridgeItem.Enabled = false;
+            _designBraidItem.Enabled = false;
             _fancyItem.Enabled = false;
-            _designSciFiItem.ToolTipText = _designBridgeItem.ToolTipText = _fancyItem.ToolTipText = "SkiaSharp could not be loaded.";
+            _designSciFiItem.ToolTipText = _designBridgeItem.ToolTipText = _designBraidItem.ToolTipText = _fancyItem.ToolTipText = "SkiaSharp could not be loaded.";
         }
     }
 
@@ -245,39 +262,36 @@ public sealed partial class MainForm
         _designClassicItem.Checked = mode == UiDesign.Classic;
         _designSciFiItem.Checked = mode == UiDesign.SciFi;
         _designBridgeItem.Checked = mode == UiDesign.Bridge;
+        _designBraidItem.Checked = mode == UiDesign.Braid;
         if (save)
             _settings.SetValue("design", DesignKey(mode, false));
 
         SuspendLayout();
         RemoveDesignChrome();
+        int reserve = _treeColumnReserve;
+        ApplyTreeLayout();
         if (mode != UiDesign.Classic)
         {
-            bool bridge = mode == UiDesign.Bridge;
             _sciFiTreeFont ??= FontManager.CreateFont(9.75f);
             _sciFiMenuFont ??= FontManager.CreateFont(8.5f);
             _sciFiLabelFont ??= FontManager.CreateFont(8f, FontStyle.Bold);
-            Font treeFont = bridge ? BridgeTreeFont : _sciFiTreeFont;
-            Font menuFont = bridge ? BridgeMenuFont : _sciFiMenuFont;
+            Font treeFont = mode switch { UiDesign.Bridge => BridgeTreeFont, UiDesign.Braid => BraidTreeFont, _ => _sciFiTreeFont };
+            Font menuFont = mode switch { UiDesign.Bridge => BridgeMenuFont, UiDesign.Braid => BraidMenuFont, _ => _sciFiMenuFont };
 
             treeView.Font = treeFont;
             treeView.RowHeight = Math.Max(_classicRowHeight, treeFont.Height + 8);
             mainMenu.Font = menuFont;
             treeContextMenu.Font = menuFont;
-            splitContainer.Panel1.Padding = bridge ? BridgePanelPadding : new Padding(10, 26, 10, 10);
-            splitContainer.Panel2.Padding = bridge ? BridgePanelPadding : new Padding(10, 26, 10, 10);
+            splitContainer.Panel1.Padding = mode switch { UiDesign.Bridge => BridgePanelPadding, UiDesign.Braid => BraidTreePadding, _ => new Padding(10, 26, 10, 10) };
+            splitContainer.Panel2.Padding = mode switch { UiDesign.Bridge => BridgePanelPadding, UiDesign.Braid => BraidPlotPadding, _ => new Padding(10, 26, 10, 10) };
             themeMenuItem.Enabled = false;
-            SciFiBarControl.Active = true;
-            SciFiBarControl.Colors = bridge ? BridgeMeters : MeterPalette.SciFi;
-            CaptionPalette.Current = bridge ? BridgeDraw.Caption : CaptionPalette.SciFi;
+            SciFiBarControl.Colors = mode switch { UiDesign.Bridge => BridgeMeters, UiDesign.Braid => BraidMeters, _ => MeterPalette.SciFi };
+            CaptionPalette.Current = mode switch { UiDesign.Bridge => BridgeDraw.Caption, UiDesign.Braid => BraidDraw.Caption, _ => CaptionPalette.SciFi };
+            SetMeterWidth(SciFiBarControl.DefaultWidth);
             SciFiTheme.ValueHeaderIndent = _barControl.BarWidth + 2;
             BridgeTheme.ValueHeaderIndent = _barControl.BarWidth + 2;
-            // narrower name column; the tree hands the freed width to the value column (room for the meter)
-            if (!_valueColumnWidened)
-            {
-                treeView.Columns[0].Width -= MeterRoom;
-                _valueColumnWidened = true;
-            }
-            SciFiIcons.Apply(_root, bridge ? BridgeIcons : IconTint.SciFi);
+            ShowMeters(true);
+            SciFiIcons.Apply(_root, DesignIcons);
             foreach (ToolStripItem item in mainMenu.Items)
             {
                 if (item is CaptionButtonItem)
@@ -287,11 +301,17 @@ public sealed partial class MainForm
                 item.Text = _classicMenuTexts[item].ToUpperInvariant();
             }
 
-            if (bridge)
+            if (mode == UiDesign.Bridge)
             {
                 CreateBridgeChrome();
                 _activeHeader = _bridgeHeader;
                 _activeStatus = _bridgeStatus;
+            }
+            else if (mode == UiDesign.Braid)
+            {
+                CreateBraidChrome();
+                _activeHeader = _braidHeader;
+                _activeStatus = _braidStatus;
             }
             else
             {
@@ -309,7 +329,7 @@ public sealed partial class MainForm
             Controls.Add(_activeHeader);
             Controls.Add(_activeStatus);
             ArrangeDocking();
-            Theme.Current = bridge ? new BridgeTheme() : new SciFiTheme();
+            Theme.Current = mode switch { UiDesign.Bridge => new BridgeTheme(), UiDesign.Braid => new BraidTheme(), _ => new SciFiTheme() };
             ApplyThemeToWindows();
             SetCustomFrame(true);
             UpdateDashboard();
@@ -323,14 +343,9 @@ public sealed partial class MainForm
             splitContainer.Panel1.Padding = _classicPanel1Padding;
             splitContainer.Panel2.Padding = _classicPanel2Padding;
             themeMenuItem.Enabled = true;
-            SciFiBarControl.Active = false;
+            ShowMeters(false);
             SciFiBarControl.Colors = MeterPalette.SciFi;
             CaptionPalette.Current = CaptionPalette.SciFi;
-            if (_valueColumnWidened)
-            {
-                treeView.Columns[0].Width += MeterRoom;
-                _valueColumnWidened = false;
-            }
             SciFiIcons.Apply(_root, (IconTint)null);
             foreach (var pair in _classicMenuTexts)
                 pair.Key.Text = pair.Value;
@@ -339,6 +354,8 @@ public sealed partial class MainForm
             SetCustomFrame(false);
         }
         ResumeLayout(true);
+        if (_treeColumnReserve != reserve)
+            TreeView_SizeChanged(treeView, EventArgs.Empty);
 
         PlotSelectionChanged(this, null);
         SnapBridgeTree();
@@ -347,6 +364,15 @@ public sealed partial class MainForm
         splitContainer.Panel2.Invalidate();
         treeView.Invalidate();
     }
+
+    /// <summary>The look of the node icons in the active design.</summary>
+    private IconTint DesignIcons => _design switch
+    {
+        UiDesign.Classic => null,
+        UiDesign.Bridge => BridgeIcons,
+        UiDesign.Braid => BraidIcons,
+        _ => IconTint.SciFi
+    };
 
     // Dock order: menu at the very top, the design's header below it, status strip at the bottom, content fills the rest.
     private void ArrangeDocking()
@@ -375,6 +401,7 @@ public sealed partial class MainForm
     private static string DesignKey(UiDesign design, bool fancy) => design switch
     {
         UiDesign.Bridge => fancy ? "bridgefancy" : "bridge",
+        UiDesign.Braid => fancy ? "braidfancy" : "braid",
         UiDesign.SciFi => fancy ? "fancy" : "scifi",
         _ => fancy ? "fancy" : "classic"
     };
@@ -430,7 +457,12 @@ public sealed partial class MainForm
         _fancy.Glow = _fancyGlowItem.Checked;
         // Bridge Fancy is flat: no glow to switch
         _fancyGlowItem.Enabled = _design != UiDesign.Bridge;
-        _fancy.Renderer = _design == UiDesign.Bridge ? BridgeFancyRenderer.Instance : FancyRenderer.Instance;
+        _fancy.Renderer = _design switch
+        {
+            UiDesign.Bridge => BridgeFancyRenderer.Instance,
+            UiDesign.Braid => BraidFancyRenderer.Instance,
+            _ => FancyRenderer.Instance
+        };
 
         SuspendLayout();
         mainMenu.Visible = false;
@@ -516,7 +548,7 @@ public sealed partial class MainForm
 
         // hardware can appear later (e.g. a USB device); give its icons the design's look too
         if (_design != UiDesign.Classic)
-            SciFiIcons.Apply(_root, _design == UiDesign.Bridge ? BridgeIcons : IconTint.SciFi);
+            SciFiIcons.Apply(_root, DesignIcons);
 
         string ip = Server.ListenerIp;
         string web = "http://" + (ip == "+" || ip == "?" || string.IsNullOrEmpty(ip) ? "*" : ip) + ":" + Server.ListenerPort;
@@ -532,6 +564,12 @@ public sealed partial class MainForm
         {
             _bridgeHeader.Model = model;
             _bridgeStatus.Model = model;
+        }
+        if (_activeHeader == _braidHeader && _braidHeader != null && _braidHeader.Visible)
+        {
+            _braidHeader.Model = model;
+            _braidStatus.Model = model;
+            UpdateBraidTitles(model);
         }
 
         if (_fancyActive)
@@ -619,14 +657,37 @@ public sealed partial class MainForm
         }
     }
 
+    // The meters stand in the value column: the name column gets narrower, the tree hands the freed width to the value column.
+    private void ShowMeters(bool show)
+    {
+        SciFiBarControl.Active = show;
+        BraidTheme.ValueHeaderIndent = show ? _barControl.BarWidth + 2 : 0;
+        if (show == _valueColumnWidened)
+            return;
+        treeView.Columns[0].Width += show ? -MeterRoom : MeterRoom;
+        _valueColumnWidened = show;
+    }
+
+    // The columns get back the room of the old meters before the new ones take theirs.
+    private void SetMeterWidth(int width)
+    {
+        if (_barControl.BarWidth == width)
+            return;
+        bool shown = _valueColumnWidened;
+        ShowMeters(false);
+        _barControl.BarWidth = width;
+        ShowMeters(shown);
+    }
+
     // The value column is wider in Sci-Fi (room for the meter); the settings keep the Classic width.
     private int ColumnWidthForSave(Aga.Controls.Tree.TreeColumn column)
     {
+        int width = column.Width - _columnScale[treeView.Columns.IndexOf(column)];
         if (_valueColumnWidened && column == treeView.Columns[0])
-            return column.Width + MeterRoom;
+            return width + MeterRoom;
         if (_valueColumnWidened && column == treeView.Columns[1])
-            return Math.Max(20, column.Width - MeterRoom);
-        return column.Width;
+            return Math.Max(20, width - MeterRoom);
+        return width;
     }
 
     // Hardware rows get a tinted band with an accent bar, so the devices stand out from their sensors.

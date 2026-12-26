@@ -109,7 +109,7 @@ public sealed partial class MainForm : Form
             Theme.SetAutoTheme();
         }
 
-        _plotPanel = new PlotPanel(_settings, _unitManager) { Font = SystemFonts.MessageBoxFont, Dock = DockStyle.Fill };
+        _plotPanel = new PlotPanel(_settings, _unitManager) { Font = SystemFonts.MessageBoxFont, Dock = DockStyle.Fill, UpdateIntervalMs = () => timer.Interval };
 
         nodeCheckBox.IsVisibleValueNeeded += NodeCheckBox_IsVisibleValueNeeded;
         nodeTextBoxText.DrawText += NodeTextBoxText_DrawText;
@@ -1384,13 +1384,14 @@ public sealed partial class MainForm : Form
 
     private void TreeView_SizeChanged(object sender, EventArgs e)
     {
-        int newWidth = treeView.Width;
+        int newWidth = treeView.Width - _treeColumnReserve;
         for (int i = 1; i < treeView.Columns.Count; i++)
         {
             if (treeView.Columns[i].IsVisible)
                 newWidth -= treeView.Columns[i].Width;
         }
         treeView.Columns[0].Width = newWidth;
+        FitMeters();
     }
 
     private void TreeView_KeyDown(object sender, KeyEventArgs e)
@@ -1417,6 +1418,9 @@ public sealed partial class MainForm : Form
 
     private void TreeView_ColumnWidthChanged(TreeColumn column)
     {
+        if (_scalingColumns)
+            return;
+
         int index = treeView.Columns.IndexOf(column);
         int columnsWidth = 0;
         foreach (TreeColumn treeColumn in treeView.Columns)
@@ -1430,7 +1434,7 @@ public sealed partial class MainForm : Form
             nextColumnIndex++;
 
         if (nextColumnIndex < treeView.Columns.Count) {
-            int diff = treeView.Width - columnsWidth;
+            int diff = treeView.Width - _treeColumnReserve - columnsWidth;
             treeView.Columns[nextColumnIndex].Width = Math.Max(20, treeView.Columns[nextColumnIndex].Width + diff);
         }
     }

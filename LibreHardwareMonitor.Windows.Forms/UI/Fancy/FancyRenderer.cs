@@ -69,6 +69,12 @@ public sealed class FancyOptions
 /// <summary>Draws one dashboard design; the host (<see cref="FancyDashboard"/>) handles timing, caching and input.</summary>
 public interface IDashboardRenderer
 {
+    /// <summary>True: it keeps its still picture itself and draws complete frames, so the host does not need to keep one.</summary>
+    bool KeepsPicture { get; }
+
+    /// <summary>The dashboard is not shown any more: pictures it keeps can be given back.</summary>
+    void Release();
+
     /// <summary>The area in which things move; animation frames only redraw this part.</summary>
     SKRect MotionArea(int width, int height);
 
@@ -102,6 +108,12 @@ public static class FancyRenderer
 
     private sealed class Adapter : IDashboardRenderer
     {
+        public bool KeepsPicture => false;
+
+        public void Release()
+        {
+        }
+
         public SKRect MotionArea(int width, int height) => FancyRenderer.MotionArea(width, height);
 
         public SKRect Render(SKCanvas c, int width, int height, float dpiScale, DashboardModel m, double t, FancyOptions o) =>

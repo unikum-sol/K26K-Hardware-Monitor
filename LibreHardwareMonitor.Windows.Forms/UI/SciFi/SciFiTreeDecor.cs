@@ -18,14 +18,16 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.Runtime.CompilerServices;
 using Aga.Controls.Tree;
 using Aga.Controls.Tree.NodeControls;
 using LibreHardwareMonitor.Hardware;
+using LibreHardwareMonitor.Windows.Forms.UI.Braid;
 using LibreHardwareMonitor.Windows.Forms.UI.Themes;
 
 namespace LibreHardwareMonitor.Windows.Forms.UI.SciFi;
 
-/// <summary>Colors of the meters in the tree; each design (Sci-Fi, Bridge) has its own set.</summary>
+/// <summary>Colors of the meters in the tree; each design (Sci-Fi, Bridge, Braid) has its own set.</summary>
 public sealed class MeterPalette
 {
     public Color Normal { get; set; }
@@ -34,6 +36,11 @@ public sealed class MeterPalette
     public Color Off { get; set; }
     /// <summary>Rounded cells (Bridge) instead of sharp ones.</summary>
     public bool Rounded { get; set; }
+    /// <summary>
+    /// A thread with a bead at its end (Braid) instead of cells: in the color of its device,
+    /// and only a high load turns into the warm color.
+    /// </summary>
+    public bool Threads { get; set; }
 
     public static readonly MeterPalette SciFi = new()
     {
@@ -51,12 +58,13 @@ public sealed class MeterPalette
 public sealed class SciFiBarControl : NodeControl
 {
     private const int Segments = 10;
+    public const int DefaultWidth = 62;
 
     public static bool Active { get; set; }
 
     public static MeterPalette Colors { get; set; } = MeterPalette.SciFi;
 
-    public int BarWidth { get; set; } = 62;
+    public int BarWidth { get; set; } = DefaultWidth;
 
     public override Size MeasureSize(TreeNodeAdv node, DrawContext context)
     {
@@ -72,12 +80,18 @@ public sealed class SciFiBarControl : NodeControl
 
         float? value = sensorNode.Sensor.Value;
         Rectangle r = context.Bounds;
+        MeterPalette palette = Colors;
+        if (palette.Threads)
+        {
+            DrawThread(context.Graphics, r, value, IsBusy(sensorNode.Sensor) ? palette.Warm : BraidTheme.RowColor, palette.Off, node.Tree.DeviceDpi / 96f);
+            return;
+        }
+
         int h = 8;
         int y = r.Top + (r.Height - h) / 2;
         int w = BarWidth - 8;
         int cell = (w - (Segments - 1)) / Segments;
         int lit = value.HasValue ? (int)Math.Round(Math.Max(0, Math.Min(100, value.Value)) / 100 * Segments) : 0;
-        MeterPalette palette = Colors;
         Color on = value >= 90 ? palette.Hot : value >= 70 ? palette.Warm : palette.Normal;
 
         using var onBrush = new SolidBrush(on);
@@ -89,6 +103,32 @@ public sealed class SciFiBarControl : NodeControl
         }
         for (int i = 0; i < Segments; i++)
             context.Graphics.FillRectangle(i < lit ? onBrush : offBrush, r.Left + i * (cell + 1), y, cell, h);
+    }
+
+    // Braid: loads that count as busy; the color has a hold, so it does not change with every reading around the limit
+    private static readonly ConditionalWeakTable<ISensor, object> Busy = new();
+
+    private static bool IsBusy(ISensor sensor)
+    {
+        bool before = Busy.TryGetValue(sensor, out _);
+        bool now = sensor.SensorType == SensorType.Load && sensor.Value.HasValue && BraidMath.IsFull(sensor.Value.Value, before);
+        if (now && !before)
+            Busy.Add(sensor, Busy);
+        else if (before && !now)
+            Busy.Remove(sensor);
+        return now;
+    }
+
+    // Braid: a thread that is lit up to the value; it leaves room for the light around the bead at both ends
+    private void DrawThread(Graphics g, Rectangle r, float? value, Color on, Color track, float k)
+    {
+        if (!value.HasValue)
+            return;
+        System.Drawing.Drawing2D.SmoothingMode mode = g.SmoothingMode;
+        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        float room = 6 * k;
+        BraidGdi.Bead(g, r.Left + room, r.Right - room - 2, r.Top + r.Height / 2f, value.Value / 100, on, track, k);
+        g.SmoothingMode = mode;
     }
 
     // Bridge: the cells as one pill-shaped track whose two ends are rounded

@@ -48,6 +48,10 @@ public sealed class SystemMetrics
     private readonly Queue<double> _stress = new();
     private readonly Queue<double> _cpu = new();
     private readonly Queue<double> _gpu = new();
+    private readonly Queue<double> _cpuPower = new();
+    private readonly Queue<double> _gpuPower = new();
+    private readonly Queue<double> _states = new();
+    private readonly SessionLog _log = new();
     private double _lastSeconds = double.NaN;
     private double _energyWh;
     private double _maxFanRpm;
@@ -75,7 +79,7 @@ public sealed class SystemMetrics
         List<IHardware> all = Flatten(hardware).ToList();
         m.SensorCount = all.Sum(h => h.Sensors.Length);
 
-        var thermal = new List<(string Name, double Temp, double Limit)>();
+        var thermal = new List<(string Name, double Temp, double Limit, string Id)>();
         int dimms = 0, drives = 0;
 
         // ---------- CPU ----------
@@ -97,7 +101,7 @@ public sealed class SystemMetrics
                               .Select(Read).Where(v => !double.IsNaN(v) && v > 0).ToArray();
             m.CpuClock = clocks.Length > 0 ? clocks.Max() : double.NaN;
             if (!double.IsNaN(m.CpuTemp))
-                thermal.Add(("CPU", m.CpuTemp, m.CpuTempLimit));
+                thermal.Add(("CPU", m.CpuTemp, m.CpuTempLimit, cpu.Identifier.ToString()));
         }
 
         // ---------- GPU (the one that draws most power, i.e. the discrete card) ----------
@@ -115,11 +119,13 @@ public sealed class SystemMetrics
             m.GpuTemp = Read(temp);
             m.GpuTempLimit = Limit(temp, 90);
             if (!double.IsNaN(m.GpuTemp))
-                thermal.Add(("GPU", m.GpuTemp, m.GpuTempLimit));
+                thermal.Add(("GPU", m.GpuTemp, m.GpuTempLimit, gpu.Identifier.ToString()));
         }
 
         // ---------- Memory ----------
-        IHardware memory = all.FirstOrDefault(h => h.HardwareType == HardwareType.Memory && Find(h, SensorType.Load, "Memory") != null);
+        // the physical memory; the virtual memory (with the page file) is a device of its own
+        IHardware memory = all.Where(h => h.HardwareType == HardwareType.Memory && Find(h, SensorType.Load, "Memory") != null)
+                              .OrderBy(h => h.Name.StartsWith("Virtual", StringComparison.OrdinalIgnoreCase)).FirstOrDefault();
         if (memory != null)
         {
             m.MemoryLoad = Value(memory, SensorType.Load, "Memory");
@@ -144,7 +150,7 @@ public sealed class SystemMetrics
             if (!double.IsNaN(temp))
             {
                 diskTemp = Max(diskTemp, temp);
-                thermal.Add(("Drive " + disk.Name, temp, Limit(t, 75)));
+                thermal.Add(("Drive " + disk.Name, temp, Limit(t, 75), disk.Identifier.ToString()));
             }
         }
         m.DiskCount = drives;
@@ -168,6 +174,7 @@ public sealed class SystemMetrics
             m.FanAvgRpm = rpms.Average();
             _maxFanRpm = Math.Max(_maxFanRpm, rpms.Max());
         }
+        m.FanEffortMeasured = controls.Length > 0;
         m.FanEffort = controls.Length > 0 ? controls.Average() : rpms.Length > 0 && _maxFanRpm > 0 ? rpms.Average() / _maxFanRpm * 100 : double.NaN;
 
         // ---------- Board ----------
@@ -192,8 +199,9 @@ public sealed class SystemMetrics
         m.TotalPower = cpuP + gpuP + m.OtherPower;
 
         double seconds = _session.Elapsed.TotalSeconds;
-        if (!double.IsNaN(_lastSeconds))
-            _energyWh += m.TotalPower * (seconds - _lastSeconds) / 3600.0;
+        // a long pause (the computer slept) does not count as consumption
+        double elapsed = double.IsNaN(_lastSeconds) ? 0 : Math.Min(seconds - _lastSeconds, Math.Max(10, 5 * intervalMs / 1000.0));
+        _energyWh += m.TotalPower * elapsed / 3600.0;
         _lastSeconds = seconds;
         m.SessionEnergyWh = _energyWh;
 
@@ -218,7 +226,7 @@ public sealed class SystemMetrics
         m.StressMemory = memL;
         m.StressFans = fanL;
         m.Thermals = thermal.OrderByDescending(t => (t.Temp - 30) / Math.Max(1, t.Limit - 30)).Take(6)
-                            .Select(t => new ThermalEntry { Name = t.Name, Temp = t.Temp, Limit = t.Limit }).ToList();
+                            .Select(t => new ThermalEntry { Id = t.Id, Name = t.Name, Temp = t.Temp, Limit = t.Limit }).ToList();
         m.State = m.ThermalRatio >= 0.85 ? "THERMAL" : m.Stress >= 60 ? "LOAD" : "NOMINAL";
 
         // ---------- History ----------
@@ -227,6 +235,10 @@ public sealed class SystemMetrics
         m.StressHistory = settled ? Push(_stress, m.Stress) : _stress.ToArray();
         m.CpuHistory = settled ? Push(_cpu, cpuL) : _cpu.ToArray();
         m.GpuHistory = settled ? Push(_gpu, gpuL) : _gpu.ToArray();
+        m.CpuPowerHistory = settled ? Push(_cpuPower, cpuP) : _cpuPower.ToArray();
+        m.GpuPowerHistory = settled ? Push(_gpuPower, gpuP) : _gpuPower.ToArray();
+        m.StateHistory = settled ? Push(_states, m.State == "THERMAL" ? 2 : m.State == "LOAD" ? 1 : 0) : _states.ToArray();
+        m.Session = _log.Add(m, thermal, seconds, elapsed, settled);
 
         // ---------- Tiles for the orbital view ----------
         if (cpu != null)
@@ -294,6 +306,29 @@ public sealed class SystemMetrics
     {
         return name.IndexOf("Warning", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Critical", StringComparison.OrdinalIgnoreCase) >= 0 ||
                name.IndexOf("Limit", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Threshold", StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
+    /// <summary>From this share of the way to its limit a part counts as warm, and as hot.</summary>
+    public const double WarmShare = 0.60, HotShare = 0.85;
+
+    /// <summary>How far a temperature is on its way from 30 °C to the limit: 0 to 1, more above the limit.</summary>
+    public static double HeatShare(double temperature, double limit) =>
+        double.IsNaN(temperature) ? 0 : Math.Max(0, (temperature - 30) / Math.Max(1, limit - 30));
+
+    /// <summary>The same for any temperature sensor, with the limit it reports or the usual one of its kind; 0 for thresholds.</summary>
+    public static double HeatShare(ISensor sensor)
+    {
+        if (sensor.SensorType != SensorType.Temperature || IsThreshold(sensor.Name))
+            return 0;
+        double usual = sensor.Hardware.HardwareType switch
+        {
+            HardwareType.Storage => 75,
+            // the hottest spot of a graphics chip and its memory may get warmer than the chip as a whole
+            HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel =>
+                sensor.Name.IndexOf("Hot Spot", StringComparison.OrdinalIgnoreCase) >= 0 || sensor.Name.IndexOf("Junction", StringComparison.OrdinalIgnoreCase) >= 0 ? 105 : 90,
+            _ => 95
+        };
+        return HeatShare(Read(sensor), Limit(sensor, usual));
     }
 
     private static double[] Push(Queue<double> queue, double value)

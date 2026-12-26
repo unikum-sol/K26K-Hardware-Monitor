@@ -106,6 +106,11 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Themes
             {
                 int start = width * (_scrollbar.Value - _scrollbar.Minimum) / range;
                 int end = width * (_scrollbar.Value - _scrollbar.Minimum + _scrollbar.LargeChange) / range;
+                if (Theme.Current is IScrollIndicatorPainter painter)
+                {
+                    painter.PaintScrollIndicator(g, new Rectangle(0, 0, Bounds.Width, Bounds.Height), new Rectangle(start, 0, end - start, Bounds.Height), false);
+                    return;
+                }
                 using (SolidBrush brush = new SolidBrush(Theme.Current.ScrollbarTrack))
                     g.FillRectangle(brush, new Rectangle(start, 2, end - start, Bounds.Height - 4));
             }

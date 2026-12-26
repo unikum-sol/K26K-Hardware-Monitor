@@ -52,6 +52,8 @@ public sealed class DashboardModel
     public bool OtherPowerEstimated { get; set; }
     public double SessionEnergyWh { get; set; }
     public double FanEffort { get; set; } = double.NaN;
+    /// <summary>True: the effort comes from the fan controls; false: speed compared with the fastest speed so far.</summary>
+    public bool FanEffortMeasured { get; set; }
     public double FanAvgRpm { get; set; } = double.NaN;
     public int FanCount { get; set; }
 
@@ -91,6 +93,13 @@ public sealed class DashboardModel
     public double[] StressHistory { get; set; } = new double[0];
     public double[] CpuHistory { get; set; } = new double[0];
     public double[] GpuHistory { get; set; } = new double[0];
+    public double[] CpuPowerHistory { get; set; } = new double[0];
+    public double[] GpuPowerHistory { get; set; } = new double[0];
+    /// <summary>0 nominal, 1 high load, 2 thermal limit.</summary>
+    public double[] StateHistory { get; set; } = new double[0];
+
+    /// <summary>What the values add up to since the program started.</summary>
+    public SessionSummary Session { get; set; } = new();
 
     /// <summary>Temperatures of the main components with their limits, hottest first.</summary>
     public List<ThermalEntry> Thermals { get; set; } = new();
@@ -121,7 +130,34 @@ public sealed class HardwareTile
 
 public sealed class ThermalEntry
 {
+    /// <summary>Identifier of the hardware: two drives of the same model have the same name.</summary>
+    public string Id { get; set; } = "";
     public string Name { get; set; } = "";
     public double Temp { get; set; }
     public double Limit { get; set; }
+    /// <summary>Highest temperature of the session.</summary>
+    public double Max { get; set; } = double.NaN;
+}
+
+/// <summary>The whole session in a few numbers: energy per part, the closest call and the course of the stress index.</summary>
+public sealed class SessionSummary
+{
+    /// <summary>Clock time of the first reading, "22:30".</summary>
+    public string Since { get; set; } = "";
+    public double CpuWh { get; set; }
+    public double GpuWh { get; set; }
+    public double OtherWh { get; set; }
+    /// <summary>Seconds with high load or at the thermal limit.</summary>
+    public double StressedSeconds { get; set; }
+
+    /// <summary>The distance to its limit that the part closest to it had left so far, by the heat share of the index, with its name and the clock time.</summary>
+    public double LowestHeadroom { get; set; } = double.NaN;
+    public string LowestHeadroomName { get; set; } = "";
+    public string LowestHeadroomAt { get; set; } = "";
+
+    /// <summary>Highest stress index of every time slot, oldest first; slots without readings have the state 0.</summary>
+    public double[] Stress { get; set; } = new double[0];
+    /// <summary>Worst state of every time slot: 0 no readings, 1 nominal, 2 high load, 3 thermal limit.</summary>
+    public int[] States { get; set; } = new int[0];
+    public double SlotSeconds { get; set; }
 }

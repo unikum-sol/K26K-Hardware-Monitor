@@ -32,6 +32,12 @@ public class SplitContainerAdv : SplitContainer
         Graphics g = e.Graphics;
         Rectangle r = SplitterRectangle;
 
+        if (Theme.Current is ISplitterPainter painter)
+        {
+            painter.PaintSplitter(g, r, Orientation == Orientation.Vertical, _mouseOver);
+            return;
+        }
+
         using (SolidBrush brush = new SolidBrush(_mouseOver ? Theme.Current.SplitterHoverColor : Theme.Current.SplitterColor))
             g.FillRectangle(brush, r);
     }
