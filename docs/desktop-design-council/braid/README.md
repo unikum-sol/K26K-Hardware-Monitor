@@ -226,6 +226,9 @@ Three last hints were built in afterwards:
 - The room of a unit follows the last reading, so the W stands close to its number again right after the opening.
 - A watt number that only follows the end of a load changes without a light of its own.
 
+The main window was looked at with freely chosen dark colors as well: the name of such a sensor is lighter in the tree so that it can
+be read (contrast 4.5 to 1), its dot and its curve keep the chosen color.
+
 ## Processor load with an unchanged picture
 
 The performance specialist worked in the background the whole time. Every step was compared with the version before it:

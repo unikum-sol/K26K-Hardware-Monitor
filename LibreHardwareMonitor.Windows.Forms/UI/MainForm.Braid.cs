@@ -238,14 +238,18 @@ public sealed partial class MainForm
 
     private static bool IsDead(ISensor sensor)
     {
-        // a sensor that never reported anything (e.g. no driver access)
+        // a sensor that never reported anything (e.g. no driver access) or has no number to show (e.g. the load of a line that is not connected)
         float? v = sensor.Value;
-        return !v.HasValue || v.Value == 0 && (sensor.Max ?? 0) == 0;
+        return !v.HasValue || float.IsNaN(v.Value) || v.Value == 0 && (sensor.Max ?? 0) == 0;
     }
 
     /// <summary>The value of a sensor as the tree shows it: the sign says hot also without the color.</summary>
     private static string BraidValue(SensorNode node) =>
         IsDead(node.Sensor) ? "n/a" : SystemMetrics.HeatShare(node.Sensor) >= SystemMetrics.HotShare ? "▲ " + node.Value : node.Value;
+
+    /// <summary>The name of a sensor in the plot has the color of its curve, light enough to be read; null for all others.</summary>
+    private Color? CurveNameColor(ISensor sensor) =>
+        plotMenuItem.Checked && _sensorPlotColors != null && _sensorPlotColors.TryGetValue(sensor, out Color curve) ? BraidColors.Readable(curve) : null;
 
     private void BraidTree_DrawText(object sender, DrawEventArgs e)
     {
@@ -273,9 +277,12 @@ public sealed partial class MainForm
                 if (dead)
                     e.Text = "-";
             }
-            else if (sender == nodeTextBoxText && dead)
+            else if (sender == nodeTextBoxText)
             {
-                e.TextColor = BraidColors.Dim;
+                if (dead)
+                    e.TextColor = BraidColors.Dim;
+                else if (CurveNameColor(sensor) is { } name)
+                    e.TextColor = name;
             }
             return;
         }
@@ -518,8 +525,8 @@ public sealed partial class MainForm
         {
             if (IsDead(sensor.Sensor))
                 color = BraidColors.Dim;
-            else if (plotMenuItem.Checked && _sensorPlotColors != null && _sensorPlotColors.TryGetValue(sensor.Sensor, out Color curve))
-                color = curve;
+            else if (CurveNameColor(sensor.Sensor) is { } name)
+                color = name;
         }
         // the same place as the tree itself would give it
         float left = BraidNameLeft(row, node), k = row.K;
