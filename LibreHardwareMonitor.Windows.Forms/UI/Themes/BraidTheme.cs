@@ -64,6 +64,24 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Themes
         /// <summary>The color between two others; opaque, so pieces of a line can meet without a seam.</summary>
         public static Color Mix(Color a, Color b, double t) =>
             Color.FromArgb((int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));
+
+        /// <summary>A color for text: a dark one gets as much white as it takes to be read (contrast 4.5 to 1), all others stay.</summary>
+        public static Color Readable(Color color)
+        {
+            Color text = color;
+            for (int i = 1; i < 20 && (Luminance(text) + 0.05) / (Luminance(Background) + 0.05) < 4.5; i++)
+                text = Mix(color, Color.White, i / 20.0);
+            return text;
+        }
+
+        private static double Luminance(Color color) =>
+            0.2126 * Linear(color.R) + 0.7152 * Linear(color.G) + 0.0722 * Linear(color.B);
+
+        private static double Linear(byte channel)
+        {
+            double c = channel / 255.0;
+            return c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+        }
     }
 
     /// <summary>A theme that draws the thin scroll bars of the tree itself.</summary>
